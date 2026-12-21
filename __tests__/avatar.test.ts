@@ -108,6 +108,16 @@ describe('avatarFileOf', () => {
 });
 
 describe('pickerFailureOf', () => {
+  it.each(['E_PICKER_CANNOT_RUN_CAMERA_ON_SIMULATOR', 'E_CAMERA_IS_NOT_AVAILABLE'])(
+    'explains camera unavailability for %s without asking for permissions',
+    (code) => {
+      expect(pickerFailureOf({ code }, 'camera')).toEqual({
+        kind: 'failed',
+        message: 'Камера на этом устройстве недоступна',
+      });
+    },
+  );
+
   it('is silent on cancel', () => {
     expect(pickerFailureOf({ code: 'E_PICKER_CANCELLED' }, 'library')).toEqual({
       kind: 'cancelled',

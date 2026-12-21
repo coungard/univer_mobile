@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../auth/useAuth';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { TeacherTabScreenProps } from '../../navigation/types';
@@ -43,7 +44,7 @@ export function TeacherProfileScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.container}>
         {/* A big circle, so the 512 px photo rather than the thumbnail (issue #94). */}
         <View style={styles.avatar}>
@@ -81,7 +82,7 @@ export function TeacherProfileScreen() {
       </ScrollView>
       {avatar.dialog}
       {avatar.snackbar}
-    </View>
+    </SafeAreaView>
   );
 }
 
