@@ -33,6 +33,7 @@ function pickerOptions(c: LibraryPalette) {
     forceJpg: true,
     includeExif: false,
     useFrontCamera: true,
+    loadingLabelText: 'Обработка фото…',
     cropperToolbarTitle: 'Фото профиля',
     cropperChooseText: 'Готово',
     cropperCancelText: 'Отмена',
@@ -106,13 +107,22 @@ export function useAvatarEditor(hasPhoto: boolean) {
     [c, uploadFile],
   );
 
-  const deletePhoto = useCallback(() => {
+  const confirmDeletePhoto = useCallback(() => {
     setMenuVisible(false);
     setMessage(null);
-    removePhoto(undefined, {
-      onSuccess: () => setMessage('Фото удалено'),
-      onError: (error) => setMessage(deleteErrorText(error)),
-    });
+    Alert.alert('Удалить фото профиля?', 'Вместо фотографии будут показаны ваши инициалы.', [
+      { text: 'Отмена', style: 'cancel' },
+      {
+        text: 'Удалить',
+        style: 'destructive',
+        onPress: () => {
+          removePhoto(undefined, {
+            onSuccess: () => setMessage('Фото удалено'),
+            onError: (error) => setMessage(deleteErrorText(error)),
+          });
+        },
+      },
+    ]);
   }, [removePhoto]);
 
   const open = useCallback(() => {
@@ -142,7 +152,7 @@ export function useAvatarEditor(hasPhoto: boolean) {
             <List.Item
               title="Удалить фото"
               left={(props) => <List.Icon {...props} icon="delete-outline" />}
-              onPress={deletePhoto}
+              onPress={confirmDeletePhoto}
               accessibilityRole="button"
             />
           ) : null}

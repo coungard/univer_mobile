@@ -4,6 +4,9 @@ import UIKit
 // lifecycle, otherwise UIKit kills them at launch (issue #76).
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate, RNAppAuthAuthorizationFlowManager {
+  // ImageCropPicker asks UIApplicationDelegate for the window when presenting its picker.
+  weak var window: UIWindow?
+
   // react-native-app-auth requires the app delegate to conform to RNAppAuthAuthorizationFlowManager
   // (it raises an exception otherwise) and sets itself here for the duration of a login/logout flow.
   // SceneDelegate hands the OAuth redirect (univer://auth/...) back through it.

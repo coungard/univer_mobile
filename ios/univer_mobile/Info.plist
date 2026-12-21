@@ -5,7 +5,13 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>ru</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ru</string>
+	</array>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>CFBundleDisplayName</key>
 	<string>Univer</string>
 	<key>CFBundleExecutable</key>
@@ -27,9 +33,6 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<!-- Redirect scheme for the Keycloak Authorization Code + PKCE flow
-				     (react-native-app-auth). Must match `redirectUrl`/`logoutUrl` in
-				     src/config/env.ts (`univer://auth/...`). -->
 				<string>univer</string>
 			</array>
 		</dict>
@@ -38,40 +41,29 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>UIAppFonts</key>
-	<array>
-		<!-- "Library" visual identity (issue #37) — files live in ios/univer_mobile/Fonts/.
-		     Still needs to be added to the Xcode project's "Copy Bundle Resources" build
-		     phase from Xcode itself (this repo has no Mac/Xcode available to do that step). -->
-		<string>Lato-Regular.ttf</string>
-		<string>Lato-Bold.ttf</string>
-		<string>Lora-Regular.ttf</string>
-		<string>Lora-Bold.ttf</string>
-		<!-- react-native-paper's icons (e.g. the password show/hide eye) render via
-		     react-native-vector-icons' MaterialCommunityIcons font — without it a missing
-		     glyph box is shown instead of the icon. -->
-		<string>MaterialCommunityIcons.ttf</string>
-	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-	  <!-- Do not change NSAllowsArbitraryLoads to true, or you will risk app rejection! -->
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<!-- Profile photo (issue #94, react-native-image-crop-picker): taking one and picking one from the
-	     library. No microphone — video isn't recorded. -->
 	<key>NSCameraUsageDescription</key>
 	<string>Univer использует камеру, чтобы вы могли сделать фото профиля.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Univer открывает галерею, чтобы вы могли выбрать фото профиля.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Univer открывает галерею, чтобы вы могли выбрать фото профиля.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
-	<!-- UIScene lifecycle (SceneDelegate.swift) — required for apps built with the iOS 27 SDK,
-	     otherwise UIKit kills the app at launch (issue #76). -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>Lato-Regular.ttf</string>
+		<string>Lato-Bold.ttf</string>
+		<string>Lora-Regular.ttf</string>
+		<string>Lora-Bold.ttf</string>
+		<string>MaterialCommunityIcons.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
