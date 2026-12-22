@@ -4,6 +4,8 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { Button, IconButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LectureDto } from '../../api/types';
+import { StudentTicket } from '../../components/StudentTicket';
+import { SpineBand } from '../../components/SpineBand';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { StudentTabScreenProps } from '../../navigation/types';
 import { libraryFonts, libraryHintColors, libraryStyles, useLibraryColors } from '../../theme/library';
@@ -109,7 +111,10 @@ export function StudentProfileScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView style={styles.screen} contentContainerStyle={[styles.container, { paddingTop: insets.top + 20 }]}>
+      <View style={{ paddingTop: insets.top }}>
+        <SpineBand compact />
+      </View>
+      <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.greeting}>{greeting(now)}</Text>
@@ -129,6 +134,21 @@ export function StudentProfileScreen() {
             onPress={() => navigation.navigate('Settings')}
           />
         </View>
+
+        <StudentTicket
+          name={student.data.fullname || `${student.data.firstname} ${student.data.lastname}`.trim()}
+          detail={ticketLine}
+          renderAvatar={(size) => (
+            <EditableAvatar
+              url={student.data?.avatarThumbnailUrl}
+              initials={initials}
+              size={size}
+              backgroundColor={c.spines[0]}
+              textColor={c.cream}
+              editor={avatar}
+            />
+          )}
+        />
 
         {setupStep ? (
           <SetupCard
@@ -169,40 +189,15 @@ export function StudentProfileScreen() {
             newcomerKind={newcomer.kind}
             now={now}
             onOpenLecture={(lecture) =>
-              navigation.navigate('Schedule', { showLectureId: lecture.id, firstPair: undefined })
+              navigation.navigate('Schedule', {
+                showLectureId: lecture.id,
+                firstPair: undefined,
+              })
             }
             onOpenSchedule={() => navigation.navigate('Schedule', undefined)}
             onFirstPair={() => navigation.navigate('GroupSchedule')}
           />
         )}
-
-        <View style={styles.ticket}>
-          <View style={styles.ticketSpine}>
-            {c.spines.map((color) => (
-              <View key={color} style={[styles.ticketSpineSegment, { backgroundColor: color }]} />
-            ))}
-          </View>
-          <View style={styles.ticketBody}>
-            {/* The thumbnail is 128 px — plenty for a 44 px circle (issue #94). */}
-            <EditableAvatar
-              url={student.data.avatarThumbnailUrl}
-              initials={initials}
-              size={44}
-              backgroundColor={c.spines[0]}
-              textColor={c.cream}
-              editor={avatar}
-            />
-            <View style={styles.ticketText}>
-              <Text style={styles.ticketName} numberOfLines={1}>
-                {student.data.fullname || `${student.data.firstname} ${student.data.lastname}`.trim()}
-              </Text>
-              <Text style={styles.ticketLine} numberOfLines={1}>
-                {ticketLine}
-              </Text>
-            </View>
-            <Text style={styles.ticketMark}>БИЛЕТ</Text>
-          </View>
-        </View>
 
         <View>
           {student.data.facultyId || hasGroup ? (
@@ -299,7 +294,9 @@ function DayCard({ lectures, loading, newcomerKind, now, onOpenLecture, onOpenSc
       <>
         <Text style={styles.cardEyebrow}>ДО РАСПИСАНИЯ</Text>
         <Text style={styles.cardTitle}>Остался последний шаг</Text>
-        <Text style={styles.cardMuted}>Добавьте первую пару в расписание группы — занятия появятся на весь семестр.</Text>
+        <Text style={styles.cardMuted}>
+          Добавьте первую пару в расписание группы — занятия появятся на весь семестр.
+        </Text>
         <CardOutlineButton label="Добавить первую пару" onPress={onFirstPair} />
       </>
     );
@@ -308,7 +305,9 @@ function DayCard({ lectures, loading, newcomerKind, now, onOpenLecture, onOpenSc
       <>
         <Text style={styles.cardEyebrow}>РАСПИСАНИЕ</Text>
         <Text style={styles.cardTitle}>Пока пусто</Text>
-        <Text style={styles.cardMuted}>Расписание группы не заполнено и уже согласовано — обратитесь к администратору.</Text>
+        <Text style={styles.cardMuted}>
+          Расписание группы не заполнено и уже согласовано — обратитесь к администратору.
+        </Text>
       </>
     );
   } else {
@@ -410,8 +409,8 @@ const useStyles = libraryStyles((c) => ({
   },
   container: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     gap: 16,
   },
   feedbackSpacer: {
@@ -535,47 +534,6 @@ const useStyles = libraryStyles((c) => ({
   },
   stepLater: {
     color: 'rgba(250, 244, 238, 0.7)',
-  },
-  ticket: {
-    borderRadius: 14,
-    overflow: 'hidden',
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  ticketSpine: {
-    flexDirection: 'row',
-    height: 5,
-  },
-  ticketSpineSegment: {
-    flex: 1,
-  },
-  ticketBody: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  ticketText: {
-    flex: 1,
-    gap: 2,
-  },
-  ticketName: {
-    fontFamily: libraryFonts.headingBold,
-    fontSize: 16,
-    color: c.ink,
-  },
-  ticketLine: {
-    fontFamily: libraryFonts.bodyRegular,
-    fontSize: 12.5,
-    color: c.inkMuted,
-  },
-  ticketMark: {
-    fontFamily: libraryFonts.bodyBold,
-    fontSize: 9.5,
-    letterSpacing: 1.2,
-    color: c.terracotta,
   },
   field: {
     flexDirection: 'row',

@@ -15,22 +15,23 @@ const SPINE_BAND_HEIGHT = 160;
  * `LoginScreen` and `RegisterRoleChoiceScreen` (issue #41) so the sequence and proportions only
  * live in one place.
  */
-export function SpineBand() {
+export function SpineBand({ compact = false }: { compact?: boolean }) {
   const { spines } = useLibraryColors();
   const styles = useStyles();
   return (
-    <View style={styles.spineBand}>
+    <View style={compact ? styles.strip : styles.spineBand}>
       <View style={styles.spineRow}>
-        {SPINE_SEQUENCE.map((spine, index) => (
+        {(compact ? SPINE_SEQUENCE.slice(0, 5) : SPINE_SEQUENCE).map((spine, index) => (
           <View key={index} style={[styles.spineSegment, { backgroundColor: spines[spine] }]} />
         ))}
       </View>
-      <View style={styles.spineOverlay} />
+      {!compact && <View style={styles.spineOverlay} />}
     </View>
   );
 }
 
 const useStyles = libraryStyles((c) => ({
+  strip: { height: 10, width: '100%' },
   spineBand: {
     height: SPINE_BAND_HEIGHT,
     width: '100%',

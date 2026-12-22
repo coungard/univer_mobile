@@ -1,71 +1,49 @@
-/**
- * Generates the app icon (issue #79, concept 02 «Монограмма U») for iOS and Android from one
- * definition: a Lora Bold «U» converted to outlines plus the five-colour «Library» spine strip.
- *
- * Needs three packages that are deliberately NOT project dependencies — install them anywhere and
- * point NODE_PATH there:
- *
- *   npm i --prefix /tmp/icon-deps @resvg/resvg-js@2.6.2 opentype.js@1.3.4 pngjs@7.0.0
- *   NODE_PATH=/tmp/icon-deps/node_modules node design/app-icon/generate.cjs
- *
- * Re-run after changing anything below; it overwrites every generated file (listed in README.md).
- */
+// #107. Исходная геометрия печати для SVG, Android VectorDrawable и карточки студента.
+const { Buffer } = require('node:buffer');
 const fs = require('fs');
 const path = require('path');
-const opentype = require('opentype.js');
 const { Resvg } = require('@resvg/resvg-js');
 const { PNG } = require('pngjs');
 
-const ROOT = path.resolve(__dirname, '../..');
-const out = (...p) => path.join(ROOT, ...p);
-
-// Palettes from src/theme/library.ts (light) and the dark «Переплёт» theme (#62).
+const out = (...p) => path.resolve(__dirname, '../..', ...p);
 const THEMES = {
-  light: { bg: '#F8F1E7', ink: '#271D17', strip: ['#742F25', '#C5953B', '#295233', '#924D35', '#114054'] },
-  dark: { bg: '#1E1814', ink: '#F3EBE0', strip: ['#B4533F', '#D4A64E', '#4E8A5C', '#B56A4C', '#2F6F8C'] },
-  // iOS «tinted» icon: grayscale, the system maps luminance onto the user's tint colour.
-  tinted: { bg: '#000000', ink: '#FFFFFF', strip: ['#8C8C8C', '#D6D6D6', '#7A7A7A', '#A8A8A8', '#666666'] },
+  light: { bg: '#F8F1E7', ink: '#842E1F' },
+  dark: { bg: '#271D17', ink: '#E4B666' },
+  tinted: { bg: '#000000', ink: '#FFFFFF' },
 };
 
-// --- Geometry, in a 100×100 design space (the canvas artboards use the same numbers) ---
-const font = opentype.loadSync(out('assets/fonts/Lora-Bold.ttf'));
-const GLYPH_SIZE = 62;
-const BASELINE = 68;
-const probe = font.getPath('U', 0, 0, GLYPH_SIZE).getBoundingBox();
-const glyphX = 50 - (probe.x1 + probe.x2) / 2;
-const U_PATH = font.getPath('U', glyphX, BASELINE, GLYPH_SIZE).toPathData(2);
+// Рисуем половину книги и лавровой ветки, вторую получаем отражением.
+const half = [
+  'M50 68 Q45 62 32 61 L32 29 Q40 30 43.5 36 V52 Q43.5 60 50 60Z',
+  'M50 70 Q42 63 30 63 V32 L28 32 V65 Q42 65 50 72Z',
+  'M50 73 Q39 66 26 66 V35 L24 35 V68 Q39 68 50 76Z',
+  'M41 79 Q17 75 19 42 Q18 74 41 80Z',
+  'M19 45 Q16 40 20 34 Q23 40 19 45Z',
+  'M18 54 Q15 50 16 45 Q19 48 18 54Z',
+  'M21 63 Q17 60 17 55 Q21 57 21 63Z',
+  'M27 71 Q21 69 20 64 Q25 66 27 71Z',
+  'M36 78 Q30 78 27 73 Q33 74 36 78Z',
+].join(' ');
+const rings = [40, 38.2, 36.3, 35.6]
+  .map((r) => `M${(50 - r).toFixed(1)} 50a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`)
+  .join(' ');
+const seal = [
+  rings,
+  'M50 16 Q51 22 57 23 Q51 24 50 30 Q49 24 43 23 Q49 22 50 16Z',
+  'M50 78 L53 81 50 84 47 81Z',
+  half,
+  half.replace(/(\d+(?:\.\d+)?) (\d+)/g, (_, x, y) => `${100 - Number(x)} ${y}`),
+].join(' ');
 
-const STRIP = { x: 27.5, y: 76, w: 9, h: 5 };
-const stripRects = (colors) =>
-  colors.map((fill, i) => ({ fill, x: STRIP.x + i * STRIP.w, y: STRIP.y, w: STRIP.w, h: STRIP.h }));
-
-const glyphSvg = (t) =>
-  [`<path fill="${t.ink}" d="${U_PATH}"/>`]
-    .concat(stripRects(t.strip).map((r) => `<rect fill="${r.fill}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`))
-    .join('\n  ');
-
-/** Full-bleed square (iOS: the system applies the corner mask itself). */
-const squareSvg = (t, px = 1024) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 100 100">
-  <rect fill="${t.bg}" width="100" height="100"/>
-  ${glyphSvg(t)}
+function icon(t, size, round = false) {
+  const bg = round ? '<circle cx="50" cy="50" r="50"' : '<rect width="100" height="100"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">
+  ${bg} fill="${t.bg}"/>
+  <path fill="${t.ink}" fill-rule="evenodd" d="${seal}"/>
 </svg>
 `;
-
-/** Legacy Android launcher PNG (API 24–25): rounded square or circle on transparent. */
-const legacySvg = (t, px, round) => {
-  const clip = round ? '<circle cx="50" cy="50" r="48"/>' : '<rect x="2" y="2" width="96" height="96" rx="18"/>';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 100 100">
-  <defs><clipPath id="m">${clip}</clipPath></defs>
-  <g clip-path="url(#m)">
-  <rect fill="${t.bg}" width="100" height="100"/>
-  <g transform="translate(50 50) scale(0.9) translate(-50 -50)">
-  ${glyphSvg(t)}
-  </g>
-  </g>
-</svg>
-`;
-};
+}
+const squareSvg = (t) => icon(t, 1024);
 
 const render = (svg) => new Resvg(svg, { font: { loadSystemFonts: false } }).render();
 
@@ -91,15 +69,26 @@ for (const [name, t] of Object.entries(THEMES)) {
 
 // --- iOS: single-size 1024 icon with dark and tinted appearances (Xcode 16+) ---
 const iosDir = out('ios/univer_mobile/Images.xcassets/AppIcon.appiconset');
-writePng(path.join(iosDir, 'AppIcon.png'), squareSvg(THEMES.light), { opaque: true });
-writePng(path.join(iosDir, 'AppIcon-Dark.png'), squareSvg(THEMES.dark), { opaque: true });
-writePng(path.join(iosDir, 'AppIcon-Tinted.png'), squareSvg(THEMES.tinted), { opaque: true });
+writePng(path.join(iosDir, 'AppIcon.png'), squareSvg(THEMES.light), {
+  opaque: true,
+});
+writePng(path.join(iosDir, 'AppIcon-Dark.png'), squareSvg(THEMES.dark), {
+  opaque: true,
+});
+writePng(path.join(iosDir, 'AppIcon-Tinted.png'), squareSvg(THEMES.tinted), {
+  opaque: true,
+});
 writeText(
   path.join(iosDir, 'Contents.json'),
   JSON.stringify(
     {
       images: [
-        { filename: 'AppIcon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' },
+        {
+          filename: 'AppIcon.png',
+          idiom: 'universal',
+          platform: 'ios',
+          size: '1024x1024',
+        },
         {
           appearances: [{ appearance: 'luminosity', value: 'dark' }],
           filename: 'AppIcon-Dark.png',
@@ -118,16 +107,16 @@ writeText(
       info: { author: 'xcode', version: 1 },
     },
     null,
-    2,
-  ) + '\n',
+    2
+  ) + '\n'
 );
 
 // --- Android: adaptive icon (API 26+) ---
 // The 100-unit design is mapped onto the visible 72 dp of the 108 dp canvas (offset 18 dp), so the
-// glyph and strip stay inside the 66 dp safe circle under every launcher mask.
+// seal stay inside the 66 dp safe circle under every launcher mask.
 const res = out('android/app/src/main/res');
 const vector = (paths) => `<?xml version="1.0" encoding="utf-8"?>
-<!-- Generated by design/app-icon/generate.cjs (issue #79). Do not edit by hand. -->
+<!-- Generated by design/app-icon/generate.cjs (issue #107). Do not edit by hand. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -138,26 +127,24 @@ const vector = (paths) => `<?xml version="1.0" encoding="utf-8"?>
       android:scaleY="0.72"
       android:translateX="18"
       android:translateY="18">
-${paths.map((p) => `    <path android:fillColor="${p.fill}" android:pathData="${p.d}" />`).join('\n')}
+${paths
+  .map((p) => `    <path android:fillType="evenOdd" android:fillColor="${p.fill}" android:pathData="${p.d}" />`)
+  .join('\n')}
   </group>
 </vector>
 `;
-const rectPath = (r) => `M${r.x},${r.y}h${r.w}v${r.h}h-${r.w}z`;
-const fgPaths = (t) => [{ fill: t.ink, d: U_PATH }].concat(stripRects(t.strip).map((r) => ({ fill: r.fill, d: rectPath(r) })));
+const fgPaths = (t) => [{ fill: t.ink, d: seal }];
 
 writeText(path.join(res, 'drawable/ic_launcher_foreground.xml'), vector(fgPaths(THEMES.light)));
 // Themed icons (Android 13+): the launcher uses only the alpha of this layer.
-writeText(
-  path.join(res, 'drawable/ic_launcher_monochrome.xml'),
-  vector(fgPaths({ ink: '#FF000000', strip: Array(5).fill('#FF000000') })),
-);
+writeText(path.join(res, 'drawable/ic_launcher_monochrome.xml'), vector(fgPaths(THEMES.tinted)));
 writeText(
   path.join(res, 'values/ic_launcher_background.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">${THEMES.light.bg}</color>
 </resources>
-`,
+`
 );
 const adaptive = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -172,8 +159,43 @@ writeText(path.join(res, 'mipmap-anydpi-v26/ic_launcher_round.xml'), adaptive);
 // --- Android: legacy PNGs for API 24–25 ---
 const DENSITIES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
 for (const [density, px] of Object.entries(DENSITIES)) {
-  writePng(path.join(res, `mipmap-${density}/ic_launcher.png`), legacySvg(THEMES.light, px, false));
-  writePng(path.join(res, `mipmap-${density}/ic_launcher_round.png`), legacySvg(THEMES.light, px, true));
+  writePng(path.join(res, `mipmap-${density}/ic_launcher.png`), icon(THEMES.light, px, false));
+  writePng(path.join(res, `mipmap-${density}/ic_launcher_round.png`), icon(THEMES.light, px, true));
 }
 
-console.log('App icon generated.');
+// Метка на билете окрашивается через tintColor.
+writePng(
+  out('assets/brand/seal.png'),
+  `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="9 9 82 82"><path d="${seal}" fill-rule="evenodd"/></svg>`
+);
+
+const art = fs.readFileSync(path.join(__dirname, 'books.svg'), 'utf8');
+function books(parts, width, square = false) {
+  return art
+    .replace(/ {2}<g id="(stack|cover|ribbon)"[^>]*>[\s\S]*? {2}<\/g>/g, (group, id) => (parts.includes(id) ? group : ''))
+    .replace(
+      'width="360" height="330" viewBox="0 0 360 330"',
+      `width="${width}" height="${square ? width : (width * 11) / 12}" viewBox="${
+        square ? '-120 -65 600 600' : '0 0 360 330'
+      }"`
+    );
+}
+for (const part of ['stack', 'cover', 'ribbon']) {
+  writePng(out('assets/brand', part + '.png'), books([part], 720));
+}
+const launchSet = out('ios/univer_mobile/Images.xcassets/LaunchBooks.imageset');
+writePng(path.join(launchSet, 'LaunchBooks.png'), books(['stack'], 540));
+writeText(
+  path.join(launchSet, 'Contents.json'),
+  JSON.stringify(
+    {
+      images: [{ idiom: 'universal', filename: 'LaunchBooks.png', scale: '3x' }],
+      info: { author: 'xcode', version: 1 },
+    },
+    null,
+    2
+  ) + '\n'
+);
+
+writePng(path.join(res, 'drawable-xxxhdpi/launch_books.png'), books(['stack'], 720));
+writePng(path.join(res, 'drawable-xxxhdpi/launch_masked.png'), books(['stack'], 1152, true));

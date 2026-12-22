@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient } from './src/api/queryClient';
 import { HintProvider } from './src/features/hints/HintProvider';
 import { isDarkTheme, loadSettings, useSettingsStore } from './src/features/settings/settingsStore';
+import { BookOpening } from './src/components/UniverMark';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { paperDarkTheme, paperLightTheme } from './src/theme/paperTheme';
 
@@ -34,7 +35,9 @@ function App() {
           <PaperProvider theme={theme}>
             <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
             <HintProvider>
-              <RootNavigator />
+              <BookOpening>
+                <RootNavigator />
+              </BookOpening>
             </HintProvider>
           </PaperProvider>
         </QueryClientProvider>
