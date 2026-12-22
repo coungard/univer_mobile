@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="330" viewBox="0 0 360 330">
+  <defs>
+    <linearGradient id="paper" x2="0" y2="100%">
+      <stop stop-color="#D6A973"/><stop offset=".18" stop-color="#F6DFC1"/><stop offset=".56" stop-color="#FFFAEA"/><stop offset="1" stop-color="#E9CBA3"/>
+    </linearGradient>
+    <linearGradient id="binding">
+      <stop stop-color="#261408" stop-opacity=".35"/><stop offset=".07" stop-color="#FFF1BF" stop-opacity=".2"/>
+      <stop offset=".19" stop-color="#2B170A" stop-opacity=".15"/><stop offset=".65" stop-color="#38260D" stop-opacity=".28"/><stop offset="1" stop-color="#291609" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#AB6818"/><stop offset=".34" stop-color="#F7C35D"/><stop offset=".86" stop-color="#E1A03D"/><stop offset="1" stop-color="#AB6818"/>
+    </linearGradient>
+    <g id="book" stroke="#43251B" stroke-linejoin="round">
+      <path d="M25 1L322 1Q327 1 325 7L319 10V49L325 51Q329 58 323 59H24C-6 59 -6 1 25 1Z" fill="currentColor" stroke-width="2"/>
+      <path d="M122 8H322Q311 26 322 51H122Q110 29 122 8Z" fill="url(#paper)"/>
+      <path d="M124 15H305M190 20H316M121 26H218M160 33H312M120 39H301M204 44H316" fill="none" stroke="#AC7648" stroke-opacity=".63"/>
+      <path d="M25 2H124C112 12 111 46 124 58H24C-6 58 -6 2 25 2" fill="url(#binding)" stroke="none"/>
+      <path d="M29 2Q14 30 29 58M36 2Q21 30 36 58M87 2Q72 30 87 58" stroke="#F0BE60" stroke-width="2.6" fill="none"/>
+      <path d="M19 5H321" stroke="#FFE4AD" opacity=".42"/>
+    </g>
+  </defs>
+  <g id="stack">
+    <use href="#book" color="#913E25" transform="translate(6 264) rotate(-1) scale(1.055 1)"/>
+    <use href="#book" color="#D59732" transform="translate(25 200) rotate(1) scale(.964 1.03)"/>
+    <use href="#book" color="#374E36" transform="translate(45 148) rotate(-1) scale(.84 .94)"/>
+    <path d="M230 162Q244 161 245 170L248 199L262 192L279 198L276 169Q275 160 261 161Z" fill="url(#gold)" stroke="#754714" stroke-width="1.6"/>
+  </g>
+  <g id="cover" stroke-linejoin="round">
+    <path d="M157 147Q210 115 308 120Q296 140 157 147Z" fill="url(#paper)" stroke="#AE814C"/>
+    <path d="M154 148C195 105 228 134 306 88Q290 134 154 148Z" fill="#FFF2D8" stroke="#B18653"/>
+    <path d="M154 148Q192 120 261 117" fill="none" stroke="#DBB681"/>
+    <path d="M150 148Q219 83 293 67Q274 108 150 148Z" fill="url(#paper)" stroke="#AB804D"/>
+    <path d="M64 149C125 149 195 88 294 61L296 67Q222 89 152 148Z" fill="#344E37" stroke="#263925" stroke-width="2"/>
+    <path d="M92 147Q178 124 277 69" stroke="#9DAB72" opacity=".55" fill="none"/>
+    <path d="M180 63L168 44M207 52L207 25M235 61L248 41" stroke="#D49432" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g id="ribbon">
+    <path d="M230 162Q244 161 245 184L253 293L268 278L285 289L276 180Q275 160 261 161Z" fill="url(#gold)" stroke="#754714" stroke-width="1.6"/>
+    <path d="M249 180L257 283M272 178L280 280" stroke="#FFDF87" fill="none"/>
+  </g>
+</svg>

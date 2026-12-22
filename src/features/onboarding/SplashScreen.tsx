@@ -1,31 +1,28 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Text } from 'react-native-paper';
+import { View } from 'react-native';
+import { UniverMark } from '../../components/UniverMark';
+import { libraryStyles } from '../../theme/library';
 
-/**
- * Shown while `restoreSession()` (see `src/auth/sessionManager.ts`) checks the keychain for an
- * existing session. `RootNavigator` renders this in place of any navigator — there is nothing to
- * navigate to yet, since we don't know if the user is logged in.
- */
+// Положение стопки совпадает с LaunchScreen. Восстановление сессии управляет временем показа.
 export function SplashScreen() {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
-      <Text variant="headlineMedium" style={styles.title}>
-        Univer
-      </Text>
-      <ActivityIndicator animating size="large" />
+      <View style={styles.books}>
+        <UniverMark />
+      </View>
+      <View style={styles.dots} accessible accessibilityLabel="Загрузка" accessibilityRole="progressbar">
+        {[1, 0.65, 0.32].map((opacity) => (
+          <View key={opacity} style={[styles.dot, { opacity }]} />
+        ))}
+      </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 24,
-  },
-  title: {
-    fontWeight: '600',
-  },
-});
+const useStyles = libraryStyles((c) => ({
+  container: { flex: 1, alignItems: 'center', backgroundColor: c.background },
+  books: { position: 'absolute', top: '50%', marginTop: -117.5 },
+  dots: { position: 'absolute', bottom: '12%', flexDirection: 'row', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.terracotta },
+}));

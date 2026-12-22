@@ -1,8 +1,9 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
-import { StatusBar, View } from 'react-native';
+import React, { useLayoutEffect, useRef } from 'react';
+import { AccessibilityInfo, Animated, Easing, ScrollView, StatusBar, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Snackbar, Text, useTheme } from 'react-native-paper';
-import { BookIcon } from '../../components/BookIcon';
+import { UniverMark } from '../../components/UniverMark';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { SpineBand } from '../../components/SpineBand';
 import { useSessionNoticeStore } from '../../auth/sessionNotice';
@@ -14,61 +15,102 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: Props) {
   const c = useLibraryColors();
+  const { width, height } = useWindowDimensions();
   const styles = useStyles();
+  const markWidth = Math.min(180, width * 0.44, height * 0.225);
+  const mark = useRef<React.ComponentRef<typeof View>>(null);
+  const progress = useRef(new Animated.Value(0)).current;
+  const offset = useRef(new Animated.Value(0)).current;
+
+  // Measure the final position after safe insets and text layout, then move from the splash anchor.
+  useLayoutEffect(() => {
+    let active = true;
+    mark.current?.measureInWindow((_, y) => {
+      if (!active) return;
+      offset.setValue(height / 2 - 35 - (markWidth * 11) / 24 - y);
+      AccessibilityInfo.isReduceMotionEnabled().then(
+        (reduced) => {
+          if (!active) return;
+          if (reduced) {
+            progress.setValue(1);
+            return;
+          }
+          Animated.timing(progress, {
+            toValue: 1,
+            duration: 360,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+            isInteraction: false,
+          }).start();
+        },
+        () => progress.setValue(1)
+      );
+    });
+    return () => {
+      active = false;
+      progress.stopAnimation();
+    };
+  }, [height, markWidth, offset, progress]);
+  const translateY = Animated.multiply(offset, Animated.subtract(1, progress));
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [180 / markWidth, 1] });
   const { dark } = useTheme();
   const { isLoggingIn, loginError, login } = useAuth();
   const notice = useSessionNoticeStore((state) => state.notice);
   const dismissNotice = useSessionNoticeStore((state) => state.dismiss);
 
   return (
-    <View style={styles.container}>
-      {/* The status bar sits over the spine band: dark icons over the light theme's spines, light
-          ones over the dark theme's «Переплёт» (issue #62). RN stacks `StatusBar` overrides and
-          restores the one below (App.tsx's) on unmount. */}
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
-      <SpineBand />
+      <Animated.View style={{ transform: [{ scaleX: progress }] }}>
+        <SpineBand compact />
+      </Animated.View>
+      <ScrollView contentContainerStyle={styles.layout} bounces={false}>
+        <ErrorBanner message={loginError} onDismiss={() => {}} />
 
-      <ErrorBanner message={loginError} onDismiss={() => {}} />
+        <View style={styles.content}>
+          <View ref={mark} collapsable={false}>
+            <Animated.View style={{ transform: [{ translateY }, { scale }] }}>
+              <UniverMark width={markWidth} />
+            </Animated.View>
+          </View>
+          <Animated.View style={{ opacity: progress }}>
+            <Text style={styles.subtitle}>Расписание, лекции и посещаемость</Text>
+          </Animated.View>
+        </View>
 
-      <View style={styles.content}>
-        <BookIcon />
-        <Text style={styles.title}>Univer</Text>
-        <Text style={styles.subtitle}>Расписание, лекции и посещаемость</Text>
-      </View>
+        <View style={styles.actions}>
+          <Button
+            mode="contained"
+            onPress={() => login()}
+            loading={isLoggingIn}
+            disabled={isLoggingIn}
+            buttonColor={c.terracottaButton}
+            textColor={c.onButton}
+            style={styles.primaryButton}
+            contentStyle={styles.primaryButtonContent}
+            labelStyle={styles.primaryButtonLabel}
+          >
+            Войти
+          </Button>
 
-      <View style={styles.actions}>
-        <Button
-          mode="contained"
-          onPress={() => login()}
-          loading={isLoggingIn}
-          disabled={isLoggingIn}
-          buttonColor={c.terracottaButton}
-          textColor={c.onButton}
-          style={styles.primaryButton}
-          contentStyle={styles.primaryButtonContent}
-          labelStyle={styles.primaryButtonLabel}
-        >
-          Войти
-        </Button>
-
-        <Button
-          mode="outlined"
-          onPress={() => navigation.navigate('RegisterRoleChoice')}
-          disabled={isLoggingIn}
-          textColor={c.terracottaButton}
-          style={styles.secondaryButton}
-          contentStyle={styles.secondaryButtonContent}
-          labelStyle={styles.secondaryButtonLabel}
-        >
-          Зарегистрироваться
-        </Button>
-      </View>
-
+          <Button
+            mode="outlined"
+            onPress={() => navigation.navigate('RegisterRoleChoice')}
+            disabled={isLoggingIn}
+            textColor={c.terracottaButton}
+            style={styles.secondaryButton}
+            contentStyle={styles.secondaryButtonContent}
+            labelStyle={styles.secondaryButtonLabel}
+          >
+            Зарегистрироваться
+          </Button>
+        </View>
+      </ScrollView>
       {/* How the last session ended, e.g. «Аккаунт удалён» (issue #86). */}
       <Snackbar visible={!!notice} onDismiss={dismissNotice} duration={4000}>
         {notice ?? ''}
       </Snackbar>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -77,33 +119,30 @@ const useStyles = libraryStyles((c) => ({
     flex: 1,
     backgroundColor: c.background,
   },
+  layout: { flexGrow: 1 },
   content: {
-    flex: 1,
+    paddingVertical: 28,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 16,
     paddingHorizontal: 40,
   },
-  title: {
-    fontFamily: libraryFonts.headingBold,
-    fontSize: 38,
-    color: c.ink,
-  },
   subtitle: {
     fontFamily: libraryFonts.bodyRegular,
-    fontSize: 14.5,
+    fontSize: 17,
     textAlign: 'center',
     color: c.inkMuted,
-    maxWidth: 240,
-    lineHeight: 21,
+    maxWidth: 245,
+    lineHeight: 24,
   },
   actions: {
-    paddingHorizontal: 32,
-    paddingBottom: 30,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
     gap: 12,
   },
   primaryButton: {
-    borderRadius: 6,
+    borderRadius: 10,
   },
   primaryButtonContent: {
     height: 56,
@@ -113,15 +152,15 @@ const useStyles = libraryStyles((c) => ({
     fontSize: 16,
   },
   secondaryButton: {
-    borderRadius: 6,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: c.terracottaButton,
   },
   secondaryButtonContent: {
-    height: 50,
+    height: 54,
   },
   secondaryButtonLabel: {
     fontFamily: libraryFonts.bodyBold,
-    fontSize: 15,
+    fontSize: 16,
   },
 }));
