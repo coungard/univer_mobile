@@ -8,6 +8,7 @@ import { QueryErrorState } from '../../components/QueryErrorState';
 import { TeacherTabScreenProps } from '../../navigation/types';
 import { useLibraryColors } from '../../theme/library';
 import { DeleteAccountLink } from '../account/DeleteAccountScreens';
+import { CharacterCard } from '../characters/CharacterCard';
 import { FeedbackLink } from '../feedback/FeedbackScreens';
 import { avatarUriOf, initialsOf } from './avatar';
 import { EditableAvatar, useAvatarEditor } from './AvatarEditor';
@@ -63,6 +64,8 @@ export function TeacherProfileScreen() {
         <Text variant="bodyMedium" style={styles.faculty}>
           {faculty.data?.name ?? ''}
         </Text>
+
+        <CharacterCard userId={teacher.data.id} hasGender={!!teacher.data.gender} />
 
         <Button mode="outlined" onPress={() => logout()} style={styles.logout}>
           Выйти

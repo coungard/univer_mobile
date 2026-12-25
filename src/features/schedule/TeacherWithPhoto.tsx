@@ -1,9 +1,10 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { TeacherDto } from '../../api/types';
 import { Avatar } from '../../components/Avatar';
 import { useLibraryColors } from '../../theme/library';
+import { CharacterHistory, Portrait } from '../characters/CharacterHistory';
 import { initialsOf } from '../profile/avatar';
 
 interface Props {
@@ -20,20 +21,33 @@ interface Props {
  */
 export function TeacherWithPhoto({ name, teacher, loading }: Props) {
   const c = useLibraryColors();
+  const [history, setHistory] = useState(false);
+  const character = teacher?.registered && teacher.character;
   if (!teacher && !loading) return <Text variant="bodyLarge">{name}</Text>;
   const initials = teacher ? initialsOf(teacher) : '';
   return (
-    <View style={styles.row}>
-      <Avatar
-        url={teacher?.avatarThumbnailUrl}
-        initials={initials}
-        size={40}
-        backgroundColor={c.spines[4]}
-        textColor={c.cream}
-      />
-      <Text variant="bodyLarge" style={styles.name}>
-        {name}
-      </Text>
+    <View>
+      <Pressable
+        style={styles.row}
+        disabled={!character}
+        onPress={() => setHistory(true)}
+        accessibilityRole="button"
+        accessibilityLabel={character ? name + ', история персонажей' : name}
+      >
+        <Avatar
+          url={teacher?.avatarThumbnailUrl}
+          initials={initials}
+          size={40}
+          backgroundColor={c.spines[4]}
+          textColor={c.cream}
+        />
+        <View style={styles.name}>
+          <Text variant="bodyLarge">{name}</Text>
+          {character && <Text variant="bodySmall">{character.name} · История</Text>}
+        </View>
+        {character && <Portrait character={character} size={40} />}
+      </Pressable>
+      {history && teacher && <CharacterHistory userId={teacher.id} name={name} close={() => setHistory(false)} />}
     </View>
   );
 }

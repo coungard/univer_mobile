@@ -131,6 +131,8 @@ export function useTeacherGenerateSemesterLecturesMutation() {
  */
 export interface RosterEntry {
   studentId: string;
+  name?: string;
+  photo?: string;
   attended: boolean | undefined;
 }
 
@@ -149,6 +151,8 @@ export function useLectureRosterQuery(lectureId: string, courseId: string | unde
   const attendedByStudent = new Map((attendance.data ?? []).map((mark) => [mark.studentId, mark.attended ?? false]));
   const roster: RosterEntry[] = (enrollments.data ?? []).map((enrollment) => ({
     studentId: enrollment.studentId,
+    name: enrollment.studentFullname,
+    photo: enrollment.studentAvatarThumbnailUrl,
     attended: attendedByStudent.get(enrollment.studentId),
   }));
 

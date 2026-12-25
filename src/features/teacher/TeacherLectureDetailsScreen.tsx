@@ -1,10 +1,13 @@
-import React from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Checkbox, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { ApiError, describeError } from '../../api/errors';
+import { Avatar } from '../../components/Avatar';
 import { EmptyState } from '../../components/EmptyState';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { TeacherStackScreenProps } from '../../navigation/types';
+import { useLibraryColors } from '../../theme/library';
+import { CharacterHistory } from '../characters/CharacterHistory';
 import { formatDayDate, formatTime } from '../schedule/dateUtils';
 import { useLectureQuery } from '../schedule/hooks';
 import { useLectureAttendanceStatsQuery, useLectureRosterQuery, useMarkAttendanceMutation } from './hooks';
@@ -25,6 +28,8 @@ export function TeacherLectureDetailsScreen({ route }: Props) {
   const roster = useLectureRosterQuery(lectureId, lecture.data?.courseId);
   const mark = useMarkAttendanceMutation(lectureId);
   const theme = useTheme();
+  const c = useLibraryColors();
+  const [profile, setProfile] = useState<{ id: string; name: string }>();
 
   if (lecture.isLoading) {
     return (
@@ -94,8 +99,7 @@ export function TeacherLectureDetailsScreen({ route }: Props) {
           Ростер (активные зачисления курса)
         </Text>
         <Text style={styles.caption}>
-          Показан ID студента — карточка с ФИО недоступна роли «Преподаватель» (ограничение бэкенда,
-          см. API.md: `GET /students/{"{id}"}` требует роль STUDENT у вызывающего).
+          Нажмите на фото, чтобы открыть историю персонажей студента.
         </Text>
 
         {roster.isLoading ? (
@@ -110,21 +114,37 @@ export function TeacherLectureDetailsScreen({ route }: Props) {
             description="На этот курс пока нет активных зачислений — отмечать некого."
           />
         ) : (
-          roster.roster.map((entry) => (
-            <Checkbox.Item
-              key={entry.studentId}
-              label={`Студент ${entry.studentId.slice(0, 8)}`}
-              status={entry.attended === undefined ? 'indeterminate' : entry.attended ? 'checked' : 'unchecked'}
-              onPress={() => handleToggle(entry.studentId, entry.attended)}
-            />
-          ))
+          roster.roster.map((entry) => {
+            const name = entry.name || 'Студент ' + entry.studentId.slice(0, 8);
+            return (
+              <View key={entry.studentId} style={styles.rosterRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={'История персонажей · ' + name}
+                  onPress={() => setProfile({ id: entry.studentId, name })}
+                >
+                  <Avatar url={entry.photo} initials={name.charAt(0)} size={40} backgroundColor={c.navy} textColor={c.cream} />
+                </Pressable>
+                <View style={styles.mark}>
+                  <Checkbox.Item
+                    label={name}
+                    status={entry.attended === undefined ? 'indeterminate' : entry.attended ? 'checked' : 'unchecked'}
+                    onPress={() => handleToggle(entry.studentId, entry.attended)}
+                  />
+                </View>
+              </View>
+            );
+          })
         )}
       </View>
+      {profile && <CharacterHistory userId={profile.id} name={profile.name} close={() => setProfile(undefined)} />}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  rosterRow: { flexDirection: 'row', alignItems: 'center' },
+  mark: { flex: 1 },
   container: {
     padding: 24,
     gap: 4,

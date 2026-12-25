@@ -9,6 +9,8 @@ import { SpineBand } from '../../components/SpineBand';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { StudentTabScreenProps } from '../../navigation/types';
 import { libraryFonts, libraryHintColors, libraryStyles, useLibraryColors } from '../../theme/library';
+import { CharacterCard } from '../characters/CharacterCard';
+import { Classmates } from '../characters/CharacterHistory';
 import { DeleteAccountLink } from '../account/DeleteAccountScreens';
 import { FeedbackLink } from '../feedback/FeedbackScreens';
 import { Hint } from '../hints/Hint';
@@ -222,6 +224,9 @@ export function StudentProfileScreen() {
           ) : null}
           <Field label="Email" value={student.data.email} last />
         </View>
+
+        <CharacterCard userId={student.data.id} hasGender={!!student.data.gender} />
+        {student.data.groupId && <Classmates userId={student.data.id} groupId={student.data.groupId} />}
 
         {/* Pushed to the bottom of a short profile; after the content of a long one (issue #82). */}
         <View style={styles.feedbackSpacer} />

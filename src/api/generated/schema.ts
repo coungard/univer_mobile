@@ -433,6 +433,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/character/reroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Предложить одного случайного персонажа один раз за семестр */
+        post: operations["drawCharacter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/character/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Закрепить кандидата или оставить текущего персонажа до конца семестра */
+        post: operations["confirmCharacter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/university-requests/{id}/reject": {
         parameters: {
             query?: never;
@@ -958,6 +992,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{userId}/character/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История полученных персонажей пользователя, начиная с последнего */
+        get: operations["characterHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/classmates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Публичные карточки одногруппников */
+        get: operations["classmates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/character": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Мой персонаж и выбор до конца семестра */
+        get: operations["myCharacter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/university-requests": {
         parameters: {
             query?: never;
@@ -1262,6 +1347,23 @@ export interface paths {
         };
         /** Получить курсы по ID кафедры с пагинацией */
         get: operations["getCoursesByDepartment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/characters/{code}/{size}.webp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Портрет или миниатюра персонажа */
+        get: operations["characterImage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1625,6 +1727,14 @@ export interface components {
             readonly facultyCount?: number;
             faculties?: components["schemas"]["FacultyDto"][];
         };
+        /** @description Персонаж Univer. Ссылки отсчитываются от корня API-сервера. */
+        CharacterDto: {
+            id?: string;
+            name?: string;
+            mascot?: boolean;
+            imageUrl?: string;
+            thumbnailUrl?: string;
+        };
         TeacherDto: {
             /** Format: uuid */
             id?: string;
@@ -1652,6 +1762,7 @@ export interface components {
             registered?: boolean;
             avatarUrl?: string;
             avatarThumbnailUrl?: string;
+            character?: components["schemas"]["CharacterDto"];
         };
         StudyYearDto: {
             /** Format: uuid */
@@ -1701,6 +1812,7 @@ export interface components {
             groupId?: string;
             avatarUrl?: string;
             avatarThumbnailUrl?: string;
+            character?: components["schemas"]["CharacterDto"];
         };
         SubmitUniversityRequest: {
             name: string;
@@ -1864,6 +1976,9 @@ export interface components {
             enrolledAt?: string;
             /** @enum {string} */
             status?: "ACTIVE" | "COMPLETED" | "DROPPED";
+            studentFullname?: string;
+            studentAvatarUrl?: string;
+            studentAvatarThumbnailUrl?: string;
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
@@ -1926,6 +2041,26 @@ export interface components {
              * @enum {string}
              */
             source?: "STUDENT" | "TEACHER";
+        };
+        CharacterDrawRequest: {
+            revision: string;
+        };
+        CharacterStateDto: {
+            character?: components["schemas"]["CharacterDto"];
+            revision?: string;
+            /** Format: int32 */
+            attemptsLeft?: number;
+            canDraw?: boolean;
+            available?: boolean;
+            /** Format: date-time */
+            unlockAt?: string;
+            /** Format: date-time */
+            semesterEndExclusive?: string;
+            candidates?: components["schemas"]["CharacterDto"][];
+        };
+        CharacterConfirmRequest: {
+            revision: string;
+            characterId: string;
         };
         RejectUniversityRequest: {
             comment?: string;
@@ -2060,12 +2195,12 @@ export interface components {
             updatedBy?: string;
         };
         PageWeekScheduleCycleDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["WeekScheduleCycleDto"][];
@@ -2074,19 +2209,19 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageableObject: {
+            /** Format: int64 */
+            offset?: number;
+            sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             pageNumber?: number;
             /** Format: int32 */
             pageSize?: number;
-            /** Format: int64 */
-            offset?: number;
-            sort?: components["schemas"]["SortObject"][];
-            paged?: boolean;
             unpaged?: boolean;
+            paged?: boolean;
         };
         SortObject: {
             direction?: string;
@@ -2095,13 +2230,40 @@ export interface components {
             property?: string;
             ignoreCase?: boolean;
         };
+        CharacterHistoryDto: {
+            character?: components["schemas"]["CharacterDto"];
+            /** Format: date-time */
+            assignedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            /** Format: date */
+            semester?: string;
+            /** Format: uuid */
+            universityId?: string;
+            reason?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: uuid */
+            createdBy?: string;
+            /** Format: uuid */
+            updatedBy?: string;
+        };
+        CharacterPeerDto: {
+            /** Format: uuid */
+            id?: string;
+            fullname?: string;
+            avatarThumbnailUrl?: string;
+            character?: components["schemas"]["CharacterDto"];
+        };
         PageUniversityRequestDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["UniversityRequestDto"][];
@@ -2110,16 +2272,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageUniversityDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["UniversityDto"][];
@@ -2128,7 +2290,7 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         ContentDisposition: {
@@ -2156,19 +2318,21 @@ export interface components {
              * @deprecated
              */
             readDate?: string;
+            inline?: boolean;
             attachment?: boolean;
             formData?: boolean;
-            inline?: boolean;
         };
         ErrorResponse: {
-            body?: components["schemas"]["ProblemDetail"];
             headers?: {
-                contentDisposition?: components["schemas"]["ContentDisposition"];
-                acceptCharset?: string[];
+                connection?: string[];
+                /** Format: int64 */
+                ifModifiedSince?: number;
+                contentType?: components["schemas"]["MediaType"];
+                /** Format: int64 */
+                contentLength?: number;
+                empty?: boolean;
                 /** Format: uri */
                 location?: string;
-                connection?: string[];
-                empty?: boolean;
                 host?: {
                     hostString?: string;
                     address?: {
@@ -2200,42 +2364,56 @@ export interface components {
                 lastModified?: number;
                 /** Format: int64 */
                 date?: number;
-                /** Format: int64 */
-                contentLength?: number;
-                contentType?: components["schemas"]["MediaType"];
-                /** Format: int64 */
-                ifModifiedSince?: number;
                 origin?: string;
                 range?: components["schemas"]["HttpRange"][];
+                acceptCharset?: string[];
                 contentLanguage?: {
                     language?: string;
                     displayName?: string;
                     country?: string;
                     variant?: string;
                     script?: string;
-                    extensionKeys?: string[];
                     unicodeLocaleAttributes?: string[];
                     unicodeLocaleKeys?: string[];
-                    iso3Language?: string;
-                    iso3Country?: string;
                     displayLanguage?: string;
                     displayScript?: string;
                     displayCountry?: string;
                     displayVariant?: string;
+                    extensionKeys?: string[];
+                    iso3Language?: string;
+                    iso3Country?: string;
                 };
-                allow?: components["schemas"]["HttpMethod"][];
                 cacheControl?: string;
-                etag?: string;
-                accept?: components["schemas"]["MediaType"][];
-                accessControlAllowOrigin?: string;
-                accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+                contentDisposition?: components["schemas"]["ContentDisposition"];
+                allow?: components["schemas"]["HttpMethod"][];
                 accessControlAllowHeaders?: string[];
-                accessControlExposeHeaders?: string[];
-                accessControlAllowCredentials?: boolean;
-                /** Format: int64 */
-                accessControlMaxAge?: number;
                 accessControlRequestMethod?: components["schemas"]["HttpMethod"];
                 accessControlRequestHeaders?: string[];
+                /** Format: int64 */
+                accessControlMaxAge?: number;
+                accessControlExposeHeaders?: string[];
+                accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+                accessControlAllowCredentials?: boolean;
+                accessControlAllowOrigin?: string;
+                acceptLanguageAsLocales?: {
+                    language?: string;
+                    displayName?: string;
+                    country?: string;
+                    variant?: string;
+                    script?: string;
+                    unicodeLocaleAttributes?: string[];
+                    unicodeLocaleKeys?: string[];
+                    displayLanguage?: string;
+                    displayScript?: string;
+                    displayCountry?: string;
+                    displayVariant?: string;
+                    extensionKeys?: string[];
+                    iso3Language?: string;
+                    iso3Country?: string;
+                }[];
+                /** Format: int64 */
+                ifUnmodifiedSince?: number;
+                accept?: components["schemas"]["MediaType"][];
                 acceptPatch?: components["schemas"]["MediaType"][];
                 acceptLanguage?: {
                     range?: string;
@@ -2243,50 +2421,34 @@ export interface components {
                     weight?: number;
                 }[];
                 basicAuth?: string;
-                acceptLanguageAsLocales?: {
-                    language?: string;
-                    displayName?: string;
-                    country?: string;
-                    variant?: string;
-                    script?: string;
-                    extensionKeys?: string[];
-                    unicodeLocaleAttributes?: string[];
-                    unicodeLocaleKeys?: string[];
-                    iso3Language?: string;
-                    iso3Country?: string;
-                    displayLanguage?: string;
-                    displayScript?: string;
-                    displayCountry?: string;
-                    displayVariant?: string;
-                }[];
-                bearerAuth?: string;
-                /** Format: int64 */
-                expires?: number;
-                ifMatch?: string[];
                 ifNoneMatch?: string[];
                 /** Format: int64 */
-                ifUnmodifiedSince?: number;
-                pragma?: string;
-                upgrade?: string;
+                expires?: number;
+                bearerAuth?: string;
+                etag?: string;
+                ifMatch?: string[];
                 vary?: string[];
+                upgrade?: string;
+                pragma?: string;
             } & {
                 [key: string]: string[];
             };
             statusCode?: components["schemas"]["HttpStatusCode"];
+            body?: components["schemas"]["ProblemDetail"];
             detailMessageArguments?: Record<string, never>[];
-            typeMessageCode?: string;
             detailMessageCode?: string;
             titleMessageCode?: string;
+            typeMessageCode?: string;
         };
         HttpMethod: Record<string, never>;
         HttpRange: Record<string, never>;
         HttpStatusCode: {
             error?: boolean;
+            is3xxRedirection?: boolean;
+            is2xxSuccessful?: boolean;
+            is1xxInformational?: boolean;
             is4xxClientError?: boolean;
             is5xxServerError?: boolean;
-            is1xxInformational?: boolean;
-            is2xxSuccessful?: boolean;
-            is3xxRedirection?: boolean;
         };
         MediaType: {
             type?: string;
@@ -2296,11 +2458,11 @@ export interface components {
             };
             /** Format: double */
             qualityValue?: number;
-            wildcardType?: boolean;
-            wildcardSubtype?: boolean;
-            subtypeSuffix?: string;
             charset?: string;
             concrete?: boolean;
+            wildcardSubtype?: boolean;
+            wildcardType?: boolean;
+            subtypeSuffix?: string;
         };
         ProblemDetail: {
             /** Format: uri */
@@ -2316,12 +2478,12 @@ export interface components {
             };
         };
         PageTeacherDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["TeacherDto"][];
@@ -2330,16 +2492,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageStudyYearDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["StudyYearDto"][];
@@ -2348,16 +2510,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageStudentDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["StudentDto"][];
@@ -2366,16 +2528,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageSemesterDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["SemesterDto"][];
@@ -2384,7 +2546,7 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         SemesterWeekDto: {
@@ -2418,12 +2580,12 @@ export interface components {
             name?: string;
         };
         PagePairDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["PairDto"][];
@@ -2432,16 +2594,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageLectureDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["LectureDto"][];
@@ -2450,16 +2612,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageGroupDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["GroupDto"][];
@@ -2468,16 +2630,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageFeedbackAdminDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["FeedbackAdminDto"][];
@@ -2486,16 +2648,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageFacultyDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["FacultyDto"][];
@@ -2504,16 +2666,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageEnrollmentDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["EnrollmentDto"][];
@@ -2522,16 +2684,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageDepartmentDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["DepartmentDto"][];
@@ -2540,16 +2702,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageCourseDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["CourseDto"][];
@@ -2558,16 +2720,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageBellScheduleEntryDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["BellScheduleEntryDto"][];
@@ -2576,7 +2738,7 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         /** @description Событие журнала аудита: кто, когда и что сделал */
@@ -2595,7 +2757,7 @@ export interface components {
             /** @enum {string} */
             action?: "REGISTER" | "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "MARK" | "COMPLETE" | "REJECT";
             /** @enum {string} */
-            entityType?: "BELL_SCHEDULE_ENTRY" | "COURSE" | "DEPARTMENT" | "FACULTY" | "FEEDBACK" | "GROUP" | "LECTURE" | "LECTURE_ATTENDANCE" | "PAIR" | "SEMESTER" | "STUDENT" | "STUDY_YEAR" | "TEACHER" | "UNIVERSITY" | "UNIVERSITY_REQUEST" | "WEEK_SCHEDULE_CYCLE";
+            entityType?: "BELL_SCHEDULE_ENTRY" | "CHARACTER" | "COURSE" | "DEPARTMENT" | "FACULTY" | "FEEDBACK" | "GROUP" | "LECTURE" | "LECTURE_ATTENDANCE" | "PAIR" | "SEMESTER" | "STUDENT" | "STUDY_YEAR" | "TEACHER" | "UNIVERSITY" | "UNIVERSITY_REQUEST" | "WEEK_SCHEDULE_CYCLE";
             /** Format: uuid */
             entityId?: string;
             /** @description X-Request-Id запроса, в котором выполнено действие */
@@ -2606,12 +2768,12 @@ export interface components {
             };
         };
         PageAuditEventDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["AuditEventDto"][];
@@ -2620,16 +2782,16 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         PageLectureAttendanceDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["LectureAttendanceDto"][];
@@ -2638,7 +2800,7 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         AttendanceStatsDto: {
@@ -2650,12 +2812,12 @@ export interface components {
             attendanceRate?: number;
         };
         PageMyAttendanceDto: {
-            /** Format: int32 */
-            totalPages?: number;
             /** Format: int64 */
             totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
             first?: boolean;
-            pageable?: components["schemas"]["PageableObject"];
+            last?: boolean;
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["MyAttendanceDto"][];
@@ -2664,7 +2826,7 @@ export interface components {
             sort?: components["schemas"]["SortObject"][];
             /** Format: int32 */
             numberOfElements?: number;
-            last?: boolean;
+            pageable?: components["schemas"]["PageableObject"];
             empty?: boolean;
         };
         /** @description Посещаемость студентом курса в текущем семестре по итоговым отметкам */
@@ -4127,6 +4289,72 @@ export interface operations {
             };
         };
     };
+    drawCharacter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacterDrawRequest"];
+            };
+        };
+        responses: {
+            /** @description Один кандидат и новая ревизия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CharacterStateDto"];
+                };
+            };
+            /** @description Состояние устарело, нет попыток или кандидатов */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CharacterStateDto"];
+                };
+            };
+        };
+    };
+    confirmCharacter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacterConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Выбор завершён */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CharacterStateDto"];
+                };
+            };
+            /** @description Неверная ревизия или персонаж недоступен */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CharacterStateDto"];
+                };
+            };
+        };
+    };
     rejectRequest: {
         parameters: {
             query?: never;
@@ -5264,6 +5492,68 @@ export interface operations {
             };
         };
     };
+    characterHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CharacterHistoryDto"][];
+                };
+            };
+        };
+    };
+    classmates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CharacterPeerDto"][];
+                };
+            };
+        };
+    };
+    myCharacter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CharacterStateDto"];
+                };
+            };
+        };
+    };
     getRequests: {
         parameters: {
             query?: {
@@ -5703,6 +5993,29 @@ export interface operations {
             };
         };
     };
+    characterImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                size: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+        };
+    };
     getEntriesByUniversity: {
         parameters: {
             query?: {
@@ -5753,7 +6066,7 @@ export interface operations {
     getEvents: {
         parameters: {
             query?: {
-                entityType?: "BELL_SCHEDULE_ENTRY" | "COURSE" | "DEPARTMENT" | "FACULTY" | "FEEDBACK" | "GROUP" | "LECTURE" | "LECTURE_ATTENDANCE" | "PAIR" | "SEMESTER" | "STUDENT" | "STUDY_YEAR" | "TEACHER" | "UNIVERSITY" | "UNIVERSITY_REQUEST" | "WEEK_SCHEDULE_CYCLE";
+                entityType?: "BELL_SCHEDULE_ENTRY" | "CHARACTER" | "COURSE" | "DEPARTMENT" | "FACULTY" | "FEEDBACK" | "GROUP" | "LECTURE" | "LECTURE_ATTENDANCE" | "PAIR" | "SEMESTER" | "STUDENT" | "STUDY_YEAR" | "TEACHER" | "UNIVERSITY" | "UNIVERSITY_REQUEST" | "WEEK_SCHEDULE_CYCLE";
                 entityId?: string;
                 actorId?: string;
                 /** @description Начало периода включительно, ISO-8601, например 2026-10-01T00:00:00Z */
