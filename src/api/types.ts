@@ -51,7 +51,7 @@ export type StudentDto = Omit<
   gender?: Gender | null;
 } & AvatarFields;
 
-/** Required at registration since univer#139; can be set later, but never cleared (`null` → `422`). */
+/** Пол указывается только при регистрации (univer#150). */
 export type Gender = 'MALE' | 'FEMALE';
 
 /**
@@ -64,8 +64,6 @@ export interface UpdateStudentProfileRequest {
   facultyId?: string | null;
   yearNumber?: number | null;
   groupId?: string | null;
-  /** Outside the chain: changes nothing else. No `null` — the server answers it with `422`. */
-  gender?: Gender;
 }
 
 /** `POST`/`PUT /students/me/group` body — the student creates (or renames) their own group. */
@@ -97,9 +95,6 @@ export interface AvatarFields {
 
 /** `PUT /users/me/avatar` response: the new links, and `fileId` — a new one on every upload. */
 export type AvatarDto = components['schemas']['AvatarDto'];
-
-/** `PATCH /teachers/me` body (univer#139): so far only the teacher's gender. */
-export type UpdateTeacherProfileRequest = components['schemas']['UpdateTeacherProfileRequest'];
 
 export type RegisterTeacherRequest = components['schemas']['RegisterTeacherRequest'];
 

@@ -35,7 +35,8 @@ export async function getOwnStudent(): Promise<StudentDto> {
  * Changing a field clears everything below it in that chain on the server (see API.md).
  */
 export async function updateOwnStudent(request: UpdateStudentProfileRequest): Promise<StudentDto> {
-  const { data } = await apiClient.patch<StudentDto>('/students/me', request);
+  const { universityId, facultyId, yearNumber, groupId } = request;
+  const { data } = await apiClient.patch<StudentDto>('/students/me', { universityId, facultyId, yearNumber, groupId });
   return data;
 }
 

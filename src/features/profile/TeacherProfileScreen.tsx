@@ -11,8 +11,7 @@ import { DeleteAccountLink } from '../account/DeleteAccountScreens';
 import { FeedbackLink } from '../feedback/FeedbackScreens';
 import { avatarUriOf, initialsOf } from './avatar';
 import { EditableAvatar, useAvatarEditor } from './AvatarEditor';
-import { GenderSetting } from './GenderSetting';
-import { useFacultyQuery, useOwnTeacherQuery, useUpdateOwnTeacherGenderMutation } from './hooks';
+import { useFacultyQuery, useOwnTeacherQuery } from './hooks';
 
 /**
  * Профиль преподавателя — таб «Профиль» в `TeacherTabs` (ROADMAP.md "Фаза 6"), рядом с «Курсы» и
@@ -23,7 +22,6 @@ export function TeacherProfileScreen() {
   const { logout } = useAuth();
   const teacher = useOwnTeacherQuery();
   const faculty = useFacultyQuery(teacher.data?.facultyId);
-  const saveGender = useUpdateOwnTeacherGenderMutation();
   const c = useLibraryColors();
   const avatar = useAvatarEditor(!!avatarUriOf(teacher.data?.avatarUrl));
 
@@ -65,12 +63,6 @@ export function TeacherProfileScreen() {
         <Text variant="bodyMedium" style={styles.faculty}>
           {faculty.data?.name ?? ''}
         </Text>
-
-        {/* For teachers who registered before it was asked, and to fix a wrong pick (issue #92). */}
-        <Text variant="bodyMedium" style={styles.genderLabel}>
-          Пол
-        </Text>
-        <GenderSetting value={teacher.data.gender} save={saveGender} />
 
         <Button mode="outlined" onPress={() => logout()} style={styles.logout}>
           Выйти
@@ -115,10 +107,6 @@ const styles = StyleSheet.create({
   faculty: {
     opacity: 0.7,
     marginBottom: 16,
-  },
-  genderLabel: {
-    opacity: 0.7,
-    marginBottom: 4,
   },
   logout: {
     marginTop: 24,

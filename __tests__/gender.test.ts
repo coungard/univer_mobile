@@ -1,8 +1,6 @@
 import { apiClient } from '../src/api/client';
-import { updateOwnTeacher } from '../src/api/endpoints/teachers';
-import { NetworkError, toApiError } from '../src/api/errors';
+import { updateOwnStudent } from '../src/api/endpoints/students';
 import { studentRegistrationSchema, teacherRegistrationSchema } from '../src/features/onboarding/schemas';
-import { genderSaveErrorText } from '../src/features/profile/gender';
 
 jest.mock('../src/api/client', () => ({ apiClient: { patch: jest.fn() } }));
 
@@ -41,26 +39,9 @@ describe('registration schemas', () => {
   });
 });
 
-describe('updateOwnTeacher', () => {
-  it('patches the own profile, not a teacher by id', async () => {
-    jest.mocked(apiClient.patch).mockResolvedValueOnce({ data: { id: 't-1', gender: 'MALE' } });
-    await expect(updateOwnTeacher({ gender: 'MALE' })).resolves.toEqual({ id: 't-1', gender: 'MALE' });
-    expect(apiClient.patch).toHaveBeenCalledWith('/teachers/me', { gender: 'MALE' });
-  });
-});
-
-describe('genderSaveErrorText', () => {
-  it('says nothing was saved without a network', () => {
-    expect(genderSaveErrorText(new NetworkError())).toBe('Нет сети, пол не сохранён.');
-  });
-
-  it("prefers the server's message about the field", () => {
-    expect(genderSaveErrorText(toApiError(400, { gender: 'Допустимые значения: MALE, FEMALE' }))).toBe(
-      'Допустимые значения: MALE, FEMALE',
-    );
-  });
-
-  it('falls back to the error message', () => {
-    expect(genderSaveErrorText(toApiError(422, { message: 'Пол обязателен' }))).toBe('Пол обязателен');
-  });
+it('отправляет только поля учёбы, даже если объект содержит пол', async () => {
+  jest.mocked(apiClient.patch).mockResolvedValueOnce({ data: {} });
+  const profile = { groupId: null, gender: 'MALE' };
+  await updateOwnStudent(profile);
+  expect(apiClient.patch).toHaveBeenCalledWith('/students/me', { groupId: null });
 });

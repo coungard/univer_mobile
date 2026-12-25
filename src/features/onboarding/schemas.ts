@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { genderSchema } from '../profile/gender';
+import { genderSchema } from './gender';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

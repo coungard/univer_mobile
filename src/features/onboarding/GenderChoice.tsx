@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Gender } from '../../api/types';
 import { libraryFonts, libraryStyles } from '../../theme/library';
-import { GENDER_OPTIONS } from '../profile/gender';
+import { GENDER_OPTIONS } from './gender';
 
 interface Props {
   value: Gender | undefined;

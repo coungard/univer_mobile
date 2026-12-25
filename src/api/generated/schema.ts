@@ -873,8 +873,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Заполнить свой профиль преподавателя: пол
-         * @description Частичное обновление своего профиля (id — из токена, чужой профиль так не изменить): переданное поле меняется, непереданное — нет. Пока только gender: MALE | FEMALE; он обязателен — null не очищает его, а даёт 422.
+         * Профиль преподавателя (совместимость со старыми клиентами)
+         * @description Пустой объект возвращает текущий профиль. Пол указывается только при регистрации.
          */
         patch: operations["updateMyProfile"];
         trace?: never;
@@ -897,8 +897,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Заполнить свой профиль: университет, факультет, курс, группа, пол
-         * @description Частичное обновление: переданное поле меняется, непереданное — нет, явный null очищает поле. Смена поля сбрасывает всё, что ниже по цепочке университет → факультет → курс → группа; незаполненные поля выше по цепочке проставляются по выбранному значению. Пол (gender: MALE | FEMALE) от цепочки не зависит и обязателен: null не очищает его, а даёт 422.
+         * Заполнить свой профиль: университет, факультет, курс, группа
+         * @description Частичное обновление: переданное поле меняется, непереданное — нет, явный null очищает поле. Смена поля сбрасывает всё, что ниже по цепочке университет → факультет → курс → группа; незаполненные поля выше по цепочке проставляются по выбранному значению. Пол указывается только при регистрации. Передача gender, включая null, даёт 422.
          */
         patch: operations["updateMyProfile_1"];
         trace?: never;
@@ -2010,10 +2010,7 @@ export interface components {
             /** Format: uuid */
             updatedBy?: string;
         };
-        UpdateTeacherProfileRequest: {
-            /** @enum {string} */
-            gender?: "MALE" | "FEMALE";
-        };
+        UpdateTeacherProfileRequest: Record<string, never>;
         UpdateStudentProfileRequest: {
             /** Format: uuid */
             universityId?: string;
@@ -2023,8 +2020,6 @@ export interface components {
             yearNumber?: number;
             /** Format: uuid */
             groupId?: string;
-            /** @enum {string} */
-            gender?: "MALE" | "FEMALE";
         };
         UpdateFeedbackStatusRequest: {
             /** @enum {string} */
@@ -5079,7 +5074,7 @@ export interface operations {
                     "*/*": components["schemas"]["TeacherDto"];
                 };
             };
-            /** @description gender: null — пол обязателен, очистить нельзя */
+            /** @description Передано поле gender, включая null */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5150,7 +5145,7 @@ export interface operations {
                     "*/*": components["schemas"]["StudentDto"];
                 };
             };
-            /** @description Поля не согласованы между собой или gender: null */
+            /** @description Поля не согласованы между собой или передано поле gender */
             422: {
                 headers: {
                     [name: string]: unknown;
