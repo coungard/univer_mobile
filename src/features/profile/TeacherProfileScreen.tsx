@@ -34,7 +34,7 @@ export function TeacherProfileScreen() {
     );
   }
 
-  if (teacher.isError || !teacher.data) {
+  if (!teacher.data) {
     return (
       <View style={styles.center}>
         <QueryErrorState error={teacher.error} onRetry={() => teacher.refetch()} />

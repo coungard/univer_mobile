@@ -37,7 +37,7 @@ export function LectureDetailsScreen({ route, navigation }: Props) {
     );
   }
 
-  if (lecture.isError || !lecture.data) {
+  if (!lecture.data) {
     return (
       <View style={styles.center}>
         <QueryErrorState error={lecture.error} onRetry={() => lecture.refetch()} />

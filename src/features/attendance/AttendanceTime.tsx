@@ -1,3 +1,4 @@
+import { useConnection } from '../../api/offline';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Snackbar, Text } from 'react-native-paper';
@@ -25,6 +26,7 @@ interface Props {
  */
 export function AttendanceTime({ time, mark, markable, size = 'week', onPress }: Props) {
   const c = useLibraryColors();
+  const offline = useConnection((s) => s.disconnected || s.unavailable);
   const box = boxes[size];
 
   if (!markable) {
@@ -44,7 +46,7 @@ export function AttendanceTime({ time, mark, markable, size = 'week', onPress }:
   const label = markAccessibilityLabel(time, mark);
   const content = <Text style={[styles.time, textSizes[size], look.text]}>{time}</Text>;
 
-  if (mark.byTeacher) {
+  if (mark.byTeacher || offline) {
     return (
       <View accessible accessibilityLabel={label} style={[box, styles.center, look.box]}>
         {content}

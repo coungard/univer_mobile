@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { Button, IconButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LectureDto } from '../../api/types';
+import { useConnection } from '../../api/offline';
 import { StudentTicket } from '../../components/StudentTicket';
 import { SpineBand } from '../../components/SpineBand';
 import { QueryErrorState } from '../../components/QueryErrorState';
@@ -48,6 +49,7 @@ export function StudentProfileScreen() {
   // The tabs render without a header, so nothing else keeps the greeting off the status bar.
   const insets = useSafeAreaInsets();
   const userId = useOwnUserId();
+  const offline = useConnection((s) => s.disconnected || s.unavailable);
   const student = useOwnStudentQuery();
   const university = useUniversityQuery(student.data?.universityId ?? undefined);
   const ownFaculty = useFacultyQuery(student.data?.facultyId ?? undefined);
@@ -81,7 +83,7 @@ export function StudentProfileScreen() {
     );
   }
 
-  if (student.isError || !student.data) {
+  if (!student.data) {
     return (
       <View style={styles.center}>
         <QueryErrorState error={student.error} onRetry={() => student.refetch()} />
@@ -139,7 +141,7 @@ export function StudentProfileScreen() {
 
         <StudentTicket
           name={student.data.fullname || `${student.data.firstname} ${student.data.lastname}`.trim()}
-          detail={ticketLine}
+          detail={offline ? ticketLine + ' · Офлайн, без проверки' : ticketLine}
           renderAvatar={(size) => (
             <EditableAvatar
               url={student.data?.avatarThumbnailUrl}

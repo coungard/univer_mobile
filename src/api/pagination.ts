@@ -15,13 +15,20 @@ import { Page } from './types';
 export async function fetchAllPages<T>(fetchPage: (page: number) => Promise<Page<T>>): Promise<T[]> {
   const items: T[] = [];
   let page = 0;
+  let total: number | undefined;
   // Loop guard: `last`/`content` should always end the loop, but a backend that never sets `last`
   // must not spin forever.
   for (let guard = 0; guard < 1000; guard++) {
     const result = await fetchPage(page);
+    total ??= result.totalElements;
+    if ((result.number != null && result.number !== page) || result.totalElements !== total ||
+        (result.last && total != null && items.length + result.content.length !== total)) {
+      throw new Error('Набор данных изменился во время загрузки');
+    }
     items.push(...result.content);
-    if (result.last || result.content.length === 0) break;
+    if (result.last || (result.last == null && !result.content.length)) return items;
+    if (!result.content.length) throw new Error('Получена неполная страница');
     page += 1;
   }
-  return items;
+  throw new Error('Превышено число страниц');
 }

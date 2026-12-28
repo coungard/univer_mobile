@@ -1,3 +1,4 @@
+import { useConnection } from '../../api/offline';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Checkbox, ProgressBar, Text, useTheme } from 'react-native-paper';
@@ -22,6 +23,7 @@ type Props = TeacherStackScreenProps<'LectureDetails'>;
  * есть то условие, которое реально проверяет `POST /attendance` (иначе `422`).
  */
 export function TeacherLectureDetailsScreen({ route }: Props) {
+  const offline = useConnection((s) => s.disconnected || s.unavailable);
   const { lectureId } = route.params;
   const lecture = useLectureQuery(lectureId);
   const stats = useLectureAttendanceStatsQuery(lectureId);
@@ -39,7 +41,7 @@ export function TeacherLectureDetailsScreen({ route }: Props) {
     );
   }
 
-  if (lecture.isError || !lecture.data) {
+  if (!lecture.data) {
     return (
       <View style={styles.center}>
         <QueryErrorState error={lecture.error} onRetry={() => lecture.refetch()} />
@@ -75,7 +77,7 @@ export function TeacherLectureDetailsScreen({ route }: Props) {
         </Text>
         {stats.isLoading ? (
           <Text variant="bodyMedium">Загрузка…</Text>
-        ) : stats.isError || !stats.data ? (
+        ) : !stats.data ? (
           <Text variant="bodyMedium" style={styles.muted}>
             {describeError(stats.error).message}
           </Text>
@@ -127,6 +129,7 @@ export function TeacherLectureDetailsScreen({ route }: Props) {
                 </Pressable>
                 <View style={styles.mark}>
                   <Checkbox.Item
+                    disabled={offline}
                     label={name}
                     status={entry.attended === undefined ? 'indeterminate' : entry.attended ? 'checked' : 'unchecked'}
                     onPress={() => handleToggle(entry.studentId, entry.attended)}

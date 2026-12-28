@@ -1,3 +1,4 @@
+import { useConnection } from '../../api/offline';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useLayoutEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, ScrollView, StatusBar, useWindowDimensions, View } from 'react-native';
@@ -54,6 +55,7 @@ export function LoginScreen({ navigation }: Props) {
   const translateY = Animated.multiply(offset, Animated.subtract(1, progress));
   const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [180 / markWidth, 1] });
   const { dark } = useTheme();
+  const offline = useConnection((s) => s.disconnected);
   const { isLoggingIn, loginError, login } = useAuth();
   const notice = useSessionNoticeStore((state) => state.notice);
   const dismissNotice = useSessionNoticeStore((state) => state.dismiss);
@@ -83,7 +85,7 @@ export function LoginScreen({ navigation }: Props) {
             mode="contained"
             onPress={() => login()}
             loading={isLoggingIn}
-            disabled={isLoggingIn}
+            disabled={offline || isLoggingIn}
             buttonColor={c.terracottaButton}
             textColor={c.onButton}
             style={styles.primaryButton}
@@ -96,7 +98,7 @@ export function LoginScreen({ navigation }: Props) {
           <Button
             mode="outlined"
             onPress={() => navigation.navigate('RegisterRoleChoice')}
-            disabled={isLoggingIn}
+            disabled={offline || isLoggingIn}
             textColor={c.terracottaButton}
             style={styles.secondaryButton}
             contentStyle={styles.secondaryButtonContent}

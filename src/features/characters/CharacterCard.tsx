@@ -1,3 +1,4 @@
+import { useConnection } from '../../api/offline';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -54,6 +55,7 @@ export function CharacterCard({ userId, hasGender }: { userId: string; hasGender
   const c = useLibraryColors();
   const client = useQueryClient();
   const [history, setHistory] = useState(false);
+  const offline = useConnection((s) => s.disconnected || s.unavailable);
   const busy = useRef(false);
   const key = stateKey(userId);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: key, queryFn: getCharacter });
@@ -111,7 +113,7 @@ export function CharacterCard({ userId, hasGender }: { userId: string; hasGender
       ],
     );
   };
-  const disabled = mutation.isPending || isError;
+  const disabled = mutation.isPending || isError || offline;
   return (
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
       <Text style={[styles.heading, { color: c.terracotta }]}>МОЙ ПЕРСОНАЖ</Text>

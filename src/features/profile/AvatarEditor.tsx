@@ -1,3 +1,4 @@
+import { useConnection } from '../../api/offline';
 import React, { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import ImagePicker, { type Image as PickerImage, type Options } from 'react-native-image-crop-picker';
@@ -61,6 +62,7 @@ export function useAvatarEditor(hasPhoto: boolean) {
   const { mutate: uploadFile } = upload;
   const { mutate: removePhoto } = remove;
 
+  const offline = useConnection((s) => s.disconnected || s.unavailable);
   const busy = upload.isPending || remove.isPending;
 
   const pick = useCallback(
@@ -170,7 +172,7 @@ export function useAvatarEditor(hasPhoto: boolean) {
     </Snackbar>
   );
 
-  return { open, busy, blocked: busy || picking, dialog, snackbar };
+  return { open, busy, blocked: offline || busy || picking, dialog, snackbar };
 }
 
 interface EditableAvatarProps {

@@ -1,11 +1,12 @@
 import { apiClient } from '../client';
 import { GenerateLectureRequest, LectureDto, LectureInput, Page } from '../types';
 
-/**
- * `GET /lectures/me` — the caller's own lectures (`STUDENT` role), already sorted by
- * `scheduledTime` ascending (see API.md). No date-range filter exists on the backend, so the
- * weekly view (`features/schedule`) fetches a large-enough page and filters client-side.
- */
+/** Все занятия фактического преподавателя, включая общие курсы. */
+export async function getTeaching(page: number): Promise<Page<LectureDto>> {
+  const { data } = await apiClient.get<Page<LectureDto>>('/lectures/teaching', { params: { page, size: 100 } });
+  return data;
+}
+
 export async function getMyLectures(page = 0, size = 200): Promise<Page<LectureDto>> {
   const { data } = await apiClient.get<Page<LectureDto>>('/lectures/me', {
     params: { page, size },
@@ -32,9 +33,7 @@ export async function generateSemesterLectures(weekScheduleCycleId: string): Pro
 }
 
 /**
- * `GET /lectures/course/{courseId}` — any authenticated role; used to build "Мои лекции" (ROADMAP.md
- * "Фаза 6") one course at a time, since there is no "lectures by teacher" endpoint — a teacher's own
- * lectures are the union of this call across `useOwnCoursesQuery`'s courses (see `features/teacher/hooks.ts`).
+ * `GET /lectures/course/{courseId}` — any authenticated role
  */
 export async function getLecturesByCourse(courseId: string, page = 0, size = 100): Promise<Page<LectureDto>> {
   const { data } = await apiClient.get<Page<LectureDto>>(`/lectures/course/${courseId}`, {

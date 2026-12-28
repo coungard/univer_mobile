@@ -1,3 +1,4 @@
+import { queryClient as cache } from '../../api/queryClient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getEffectiveBellSchedule } from '../../api/endpoints/bellScheduleEntries';
 import { generateSemesterLectures, getLecture, getMyLectures } from '../../api/endpoints/lectures';
@@ -5,7 +6,8 @@ import { createPair, deletePair, getPair, getPairsByGroup, updatePair } from '..
 import { getTeachersByFaculty } from '../../api/endpoints/teachers';
 import { openOwnWeekScheduleCycle } from '../../api/endpoints/weekScheduleCycles';
 import { fetchAllPages } from '../../api/pagination';
-import { PairInput } from '../../api/types';
+import { useOwnStudentQuery } from '../profile/hooks';
+import { LectureDto, PairInput } from '../../api/types';
 
 /**
  * Fetches the student's *complete* lecture list (`GET /lectures/me`, every page — a single page
@@ -15,8 +17,10 @@ import { PairInput } from '../../api/types';
  * `ScheduleScreen` against this single cached result, so switching weeks doesn't refetch.
  */
 export function useMyLecturesQuery() {
+  const student = useOwnStudentQuery();
   return useQuery({
-    queryKey: ['lectures', 'me'],
+    queryKey: ['lectures', 'me', student.data?.universityId, student.data?.groupId],
+    enabled: !!student.data,
     queryFn: () => fetchAllPages((page) => getMyLectures(page)),
   });
 }
@@ -25,6 +29,11 @@ export function useMyLecturesQuery() {
 export function useLectureQuery(lectureId: string) {
   return useQuery({
     queryKey: ['lectures', lectureId],
+    initialData: () => (['me', 'teaching'] as const)
+      .flatMap((key) => cache.getQueriesData<LectureDto[]>({ queryKey: ['lectures', key] }))
+      .flatMap(([, items]) => items ?? [])
+      .find((item) => item.id === lectureId),
+    initialDataUpdatedAt: 0,
     queryFn: () => getLecture(lectureId),
   });
 }

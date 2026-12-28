@@ -1,10 +1,6 @@
-import { SemesterWeekDto, WeekParity } from '../../api/types';
+import { LectureDto, SemesterWeekDto, WeekParity } from '../../api/types';
 
-/**
- * A semester week's number and parity (issue #69). The server counts them (univer#107) — by the same
- * rule it makes lectures with, so a pair made `ODD` from an odd week lands on that week; the app only
- * shows them.
- */
+/** Номер и чётность недели семестра по правилу сервера (#107). */
 export interface SemesterWeek {
   number: number;
   parity: 'ODD' | 'EVEN';
@@ -61,4 +57,31 @@ export function firstFreePairNumber(
       .map((p) => p.pairNumber),
   );
   return [...numbers].sort((a, b) => a - b).find((n) => !taken.has(n)) ?? null;
+}
+
+// Считаем календарные недели с понедельника, включая неполную первую неделю.
+export function localWeek(start: string, end: string, day: string): SemesterWeekDto {
+  const monday = (iso: string) => {
+    const date = new Date(iso + 'T00:00:00Z');
+    return date.getTime() - ((date.getUTCDay() + 6) % 7) * 86400000;
+  };
+  const n = (monday(day) - monday(start)) / 604800000 + 1;
+  if (n < 1 || monday(day) > monday(end)) return { inSemester: false };
+  return { inSemester: true, weekNumber: n, weekParity: n % 2 ? 'ODD' : 'EVEN' };
+}
+
+export function lessonStatus(items: LectureDto[], now: number) {
+  let current = '';
+  let next = Infinity;
+  let nextTitle = '';
+  for (const lesson of items) {
+    const start = Date.parse(lesson.scheduledTime);
+    if (start <= now && now < start + (lesson.durationMinutes ?? 0) * 60000) current = 'Сейчас: ' + lesson.title;
+    if (start > now && start < next) {
+      next = start;
+      nextTitle = lesson.title;
+    }
+  }
+  return [current, next < Infinity ? 'До следующей пары ' + Math.ceil((next - now) / 60000) + ' мин · ' + nextTitle : '']
+    .filter(Boolean).join(' · ');
 }

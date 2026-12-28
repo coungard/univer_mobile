@@ -11,7 +11,7 @@ import { canMark, markWord } from '../attendance/selfMark';
 import { Hint } from '../hints/Hint';
 import { useNewcomer } from '../hints/useNewcomer';
 import { firstUnfilledSetupStep, openSetupAt } from '../onboarding/studentSetup';
-import { useOwnStudentQuery, useSemesterWeekQuery } from '../profile/hooks';
+import { useOwnStudentQuery, useSemesterQuery, useSemesterWeekQuery } from '../profile/hooks';
 import { libraryFonts, libraryHintColors, useLibraryColors } from '../../theme/library';
 import { DaySpines } from './DaySpines';
 import { GroupCaption } from './GroupCaption';
@@ -32,7 +32,7 @@ import { useGroupPairsQuery, useMyLecturesQuery, useOwnWeekScheduleCycleQuery } 
 import { useScheduleViewMode, useSettingsStore } from '../settings/settingsStore';
 import { firstEnabledFrom, shownWeekDays } from './scheduleDays';
 import { roomAndTeacher } from './teacherName';
-import { formatLocalDate, semesterWeekLabel, semesterWeekOf } from './weekParity';
+import { formatLocalDate, localWeek, semesterWeekLabel, semesterWeekOf } from './weekParity';
 
 const TODAY = new Date();
 
@@ -74,7 +74,9 @@ export function ScheduleScreen({ navigation, route }: Props) {
   const week = useMemo(() => getWeek(weekOffset, TODAY), [weekOffset]);
   // The shown week's number and parity in the semester — counted by the server (univer#107, issue #69).
   const semesterWeek = useSemesterWeekQuery(cycle.data?.semesterId, formatLocalDate(week.start));
-  const weekOfSemester = semesterWeekOf(semesterWeek.data);
+  const semester = useSemesterQuery(cycle.data?.semesterId).data;
+  const weekOfSemester = semesterWeekOf(semesterWeek.data ?? (semester &&
+    localWeek(semester.startDate, semester.endDate, formatLocalDate(week.start))));
 
   const lectureData = lectures.data;
 
@@ -176,7 +178,10 @@ export function ScheduleScreen({ navigation, route }: Props) {
     );
   }
 
-  if (lectures.isError) {
+  if (student.isError && !student.data) {
+    return <QueryErrorState error={student.error} onRetry={() => student.refetch()} />;
+  }
+  if (lectures.isError && !lectures.data) {
     return (
       <View style={styles.center}>
         <QueryErrorState error={lectures.error} onRetry={() => lectures.refetch()} />

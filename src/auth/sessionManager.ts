@@ -1,4 +1,4 @@
-import { queryClient } from '../api/queryClient';
+import { eraseOffline, openOffline, sessionEpoch, useConnection } from '../api/offline';
 import { endKeycloakSession, login as browserLogin, loginWithPassword, refreshTokens } from './authService';
 import { useAuthStore } from './authStore';
 import { clearTokens, loadTokens, saveTokens, StoredTokens } from './keychain';
@@ -12,12 +12,17 @@ import { useSessionNoticeStore } from './sessionNotice';
 
 /** Called once from the splash screen. Populates `authStore` from whatever is in the keychain. */
 export async function restoreSession(): Promise<void> {
-  const tokens = await loadTokens();
-  if (tokens) {
-    useAuthStore.getState().setSession(tokens);
-  } else {
-    useAuthStore.getState().clearSession();
+  try {
+    const tokens = await loadTokens();
+    if (tokens) {
+      await openOffline(tokens.accessToken);
+      useAuthStore.getState().setSession(tokens);
+      return;
+    }
+  } catch {
+    useSessionNoticeStore.getState().show('Не удалось восстановить вход на устройстве');
   }
+  useAuthStore.getState().clearSession();
 }
 
 export async function performLogin(): Promise<void> {
@@ -31,7 +36,9 @@ export async function performPasswordLogin(username: string, password: string): 
 
 /** A fresh sign-in: the login screen's word about the previous session no longer applies. */
 async function startSession(tokens: StoredTokens): Promise<void> {
+  await eraseOffline();
   await saveTokens(tokens);
+  await openOffline(tokens.accessToken);
   useAuthStore.getState().setSession(tokens);
   useSessionNoticeStore.getState().dismiss();
 }
@@ -40,7 +47,7 @@ async function startSession(tokens: StoredTokens): Promise<void> {
 export async function performLogout(): Promise<void> {
   const { idToken } = useAuthStore.getState();
   try {
-    if (idToken) await endKeycloakSession(idToken);
+    if (idToken && !useConnection.getState().disconnected) await endKeycloakSession(idToken);
   } finally {
     await clearLocalSession();
   }
@@ -65,7 +72,8 @@ async function clearLocalSession(): Promise<void> {
     await clearTokens();
   } finally {
     useAuthStore.getState().clearSession();
-    queryClient.clear();
+    inFlightRefresh = null;
+    await eraseOffline();
   }
 }
 
@@ -81,15 +89,19 @@ export async function ensureFreshAccessToken(): Promise<string> {
   if (!refreshToken) throw new Error('Нет активной сессии.');
 
   if (!inFlightRefresh) {
-    inFlightRefresh = refreshTokens(refreshToken).finally(() => {
-      inFlightRefresh = null;
+    const epoch = sessionEpoch();
+    const request = refreshTokens(refreshToken).then(async (tokens) => {
+      if (epoch !== sessionEpoch()) throw new Error('Сессия изменилась');
+      await saveTokens(tokens);
+      if (epoch !== sessionEpoch()) throw new Error('Сессия изменилась');
+      useAuthStore.getState().setSession(tokens);
+      return tokens;
+    }).finally(() => {
+      if (inFlightRefresh === request) inFlightRefresh = null;
     });
+    inFlightRefresh = request;
   }
-
-  const tokens = await inFlightRefresh;
-  await saveTokens(tokens);
-  useAuthStore.getState().setSession(tokens);
-  return tokens.accessToken;
+  return (await inFlightRefresh).accessToken;
 }
 
 /** Refresh failed unrecoverably (revoked/expired refresh token) — drop the session everywhere. */

@@ -51,7 +51,7 @@ export function CourseDetailsScreen({ route, navigation }: Props) {
     );
   }
 
-  if (course.isError || !course.data) {
+  if (!course.data) {
     return (
       <View style={styles.center}>
         <QueryErrorState error={course.error} onRetry={() => course.refetch()} />
@@ -100,7 +100,7 @@ export function CourseDetailsScreen({ route, navigation }: Props) {
           </Text>
           {summary.isLoading ? (
             <Text variant="bodyMedium">Загрузка…</Text>
-          ) : summary.isError || !summary.data ? (
+          ) : !summary.data ? (
             <Text variant="bodyMedium" style={styles.description}>
               {describeError(summary.error).message}
             </Text>
@@ -128,7 +128,7 @@ export function CourseDetailsScreen({ route, navigation }: Props) {
           </Text>
           {lectures.isLoading ? (
             <Text variant="bodyMedium">Загрузка…</Text>
-          ) : lectures.isError ? (
+          ) : lectures.isError && !lectures.data ? (
             <Text variant="bodyMedium" style={styles.description}>
               {describeError(lectures.error).message}
             </Text>

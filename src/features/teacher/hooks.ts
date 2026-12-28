@@ -10,48 +10,20 @@ import {
   createLecture,
   generateLecture,
   generateSemesterLectures,
-  getLecturesByCourse,
+  getTeaching,
 } from '../../api/endpoints/lectures';
 import { getPairs } from '../../api/endpoints/pairs';
 import { fetchAllPages } from '../../api/pagination';
 import { GenerateLectureRequest, GroupDto, LectureInput } from '../../api/types';
 import { useOwnUserId } from '../profile/hooks';
 
-/**
- * A teacher's own `Lecture`s — «Мои лекции» (ROADMAP.md "Фаза 6"). There is no "lectures by teacher"
- * endpoint, so this fans out `GET /lectures/course/{courseId}` (real, server-side filter) across the
- * given course ids via `useQueries` and merges the pages, newest first, then filters the merged
- * result to `LectureDto.teacherId === own id`.
- *
- * That last filter matters: pass a course id set wider than just `useOwnCoursesQuery()`'s ids (e.g.
- * union it with the course ids of `useOwnPairsQuery()`'s templates, as `TeacherLecturesScreen` does) —
- * confirmed live against the local dev backend that `CourseDto.teacherId` can be unset for a course
- * while `PairDto.teacherId`/the `Lecture`s generated from it are correctly set to the teacher who
- * actually teaches it, so a course-id filter alone would silently miss real lectures of this teacher's.
- * The `teacherId` filter here is what makes the wider input safe: it also drops any *other* teacher's
- * lectures on a shared course.
- */
-export function useTeacherLecturesQuery(courseIds: string[]) {
-  const teacherId = useOwnUserId();
-  const results = useQueries({
-    queries: courseIds.map((courseId) => ({
-      queryKey: ['lectures', 'course', courseId],
-      queryFn: () => fetchAllPages((page) => getLecturesByCourse(courseId, page)),
-    })),
+export function useTeacherLecturesQuery() {
+  const result = useQuery({
+    queryKey: ['lectures', 'teaching'],
+    queryFn: () => fetchAllPages(getTeaching),
+    select: (items) => [...items].reverse(),
   });
-
-  const lectures = results
-    .flatMap((result) => result.data ?? [])
-    .filter((lecture) => lecture.teacherId === teacherId)
-    .sort((a, b) => b.scheduledTime.localeCompare(a.scheduledTime));
-
-  return {
-    data: lectures,
-    isLoading: results.some((result) => result.isLoading),
-    isError: results.some((result) => result.isError),
-    error: results.find((result) => result.isError)?.error,
-    refetch: () => results.forEach((result) => result.refetch()),
-  };
+  return { ...result, data: result.data ?? [] };
 }
 
 /**
@@ -109,12 +81,7 @@ export function useGenerateLectureMutation() {
   });
 }
 
-/**
- * `POST /lectures/generate/semester/{id}` for a teacher — same endpoint as
- * `features/schedule/hooks.ts`'s `useGenerateSemesterLecturesMutation`, but invalidating the
- * teacher's own `['lectures', 'course', ...]` caches instead of the student's `['lectures', 'me']`
- * (broad `['lectures']` invalidation covers both, so either screen picks up the change on next visit).
- */
+/** После генерации обновляем все списки, включая личное расписание преподавателя. */
 export function useTeacherGenerateSemesterLecturesMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -159,7 +126,7 @@ export function useLectureRosterQuery(lectureId: string, courseId: string | unde
   return {
     roster,
     isLoading: enrollments.isLoading || attendance.isLoading,
-    isError: enrollments.isError || attendance.isError,
+    isError: (enrollments.isError && !enrollments.data) || (attendance.isError && !attendance.data),
     error: enrollments.error ?? attendance.error,
     refetch: () => {
       enrollments.refetch();

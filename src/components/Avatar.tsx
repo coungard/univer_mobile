@@ -9,6 +9,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { localImage } from '../api/offline';
 import { mediaUrl } from '../api/mediaUrl';
 import { avatarUriOf } from '../features/profile/avatar';
 import { libraryFonts } from '../theme/library';
@@ -32,7 +33,7 @@ interface AvatarProps {
  * spot, and its size never changes — nothing around it moves when a photo comes or goes.
  */
 export function Avatar({ url, initials, size, backgroundColor, textColor, busy, style, textStyle }: AvatarProps) {
-  const uri = mediaUrl(avatarUriOf(url));
+  const uri = localImage(mediaUrl(avatarUriOf(url)));
   // Remembered per link: a new photo gets a new link (univer#137), so it is tried afresh.
   const [failedUri, setFailedUri] = useState<string | undefined>();
   const showPhoto = uri !== undefined && uri !== failedUri;

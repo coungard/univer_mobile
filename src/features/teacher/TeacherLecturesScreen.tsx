@@ -1,3 +1,4 @@
+import { useConnection } from '../../api/offline';
 import React, { useMemo } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Text, useTheme } from 'react-native-paper';
@@ -6,7 +7,7 @@ import { PairDto } from '../../api/types';
 import { EmptyState } from '../../components/EmptyState';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { TeacherTabScreenProps } from '../../navigation/types';
-import { useAllCoursesQuery, useOwnCoursesQuery } from '../courses/hooks';
+import { useAllCoursesQuery } from '../courses/hooks';
 import { DAY_OPTIONS, PARITY_OPTIONS } from '../schedule/PairFormScreen';
 import { formatDayDate, formatTime } from '../schedule/dateUtils';
 import {
@@ -28,25 +29,14 @@ const PARITY_LABELS = Object.fromEntries(PARITY_OPTIONS.map((o) => [o.value, o.l
  * идемпотентно, кнопку безопасно нажимать повторно).
  */
 export function TeacherLecturesScreen({ navigation }: Props) {
+  const offline = useConnection((s) => s.disconnected || s.unavailable);
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  const courses = useOwnCoursesQuery();
   const pairs = useOwnPairsQuery();
-  // Union with `useOwnPairsQuery()`'s course ids, not just `useOwnCoursesQuery()`'s — confirmed live
-  // that a course can carry pairs/lectures for this teacher without `CourseDto.teacherId` itself being
-  // set (see `useTeacherLecturesQuery`'s doc comment), so relying on courses alone would silently
-  // undercount "Мои занятия".
-  const courseIds = useMemo(() => {
-    const ids = new Set((courses.data ?? []).map((c) => c.id));
-    for (const pair of pairs.data ?? []) ids.add(pair.courseId);
-    return Array.from(ids);
-  }, [courses.data, pairs.data]);
-  const lectures = useTeacherLecturesQuery(courseIds);
+  const lectures = useTeacherLecturesQuery();
   const allCourses = useAllCoursesQuery();
   const generateSemester = useTeacherGenerateSemesterLecturesMutation();
 
-  // Resolves titles from the full catalogue, not just `useOwnCoursesQuery()` — same reason as
-  // `courseIds` above: a lecture/pair's course may not list this teacher via `CourseDto.teacherId`.
   const courseTitleById = useMemo(() => {
     const map = new Map<string, string>();
     for (const c of allCourses.data ?? []) map.set(c.id, c.title);
@@ -84,11 +74,8 @@ export function TeacherLecturesScreen({ navigation }: Props) {
     );
   };
 
-  const isLoading = courses.isLoading || lectures.isLoading || pairs.isLoading;
-  // `courses`/`pairs` failing silently would otherwise just leave `courseIds` short of the affected
-  // course, so both list sections below would render "пусто" instead of a failure — surface it up
-  // front instead (ROADMAP.md "Фаза 8" — единая обработка ошибок).
-  const queryError = courses.isError ? courses.error : pairs.isError ? pairs.error : lectures.isError ? lectures.error : null;
+  const isLoading = lectures.isLoading;
+  const queryError = lectures.isError && !lectures.dataUpdatedAt ? lectures.error : null;
 
   if (!isLoading && queryError) {
     return (
@@ -96,7 +83,6 @@ export function TeacherLecturesScreen({ navigation }: Props) {
         <QueryErrorState
           error={queryError}
           onRetry={() => {
-            courses.refetch();
             pairs.refetch();
             lectures.refetch();
           }}
@@ -120,7 +106,7 @@ export function TeacherLecturesScreen({ navigation }: Props) {
     >
       <View style={styles.header}>
         <Text variant="titleMedium">Мои занятия</Text>
-        <Button compact mode="contained-tonal" onPress={() => navigation.navigate('LectureForm')}>
+        <Button compact disabled={offline} mode="contained-tonal" onPress={() => navigation.navigate('LectureForm')}>
           + Добавить
         </Button>
       </View>
@@ -171,7 +157,7 @@ export function TeacherLecturesScreen({ navigation }: Props) {
                     {pair.room ? ` · ауд. ${pair.room}` : ''}
                   </Text>
                 </View>
-                <Button compact onPress={() => navigation.navigate('GenerateLecture', { pairId: pair.id })}>
+                <Button compact disabled={offline} onPress={() => navigation.navigate('GenerateLecture', { pairId: pair.id })}>
                   На дату
                 </Button>
               </View>
@@ -180,7 +166,7 @@ export function TeacherLecturesScreen({ navigation }: Props) {
               mode="contained"
               style={styles.generateButton}
               loading={generateSemester.isPending}
-              disabled={generateSemester.isPending}
+              disabled={offline || generateSemester.isPending}
               onPress={() => handleGenerateSemester(cycleId, cyclePairs)}
             >
               Сгенерировать на семестр

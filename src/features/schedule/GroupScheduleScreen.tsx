@@ -1,3 +1,4 @@
+import { useConnection } from '../../api/offline';
 import React, { useMemo } from 'react';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { Button, Chip, Text, useTheme } from 'react-native-paper';
@@ -39,6 +40,7 @@ const DAY_ORDER = DAY_OPTIONS.map((o) => o.value);
 export function GroupScheduleScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const enabledDays = useSettingsStore((state) => state.scheduleDays);
+  const offline = useConnection((s) => s.disconnected || s.unavailable);
   const theme = useTheme();
   const student = useOwnStudentQuery();
   const cycle = useOwnWeekScheduleCycleQuery(student.data?.groupId ?? undefined);
@@ -65,7 +67,7 @@ export function GroupScheduleScreen({ navigation }: Props) {
   };
 
   const isLoading = student.isLoading || cycle.isLoading || pairs.isLoading;
-  const queryError = student.isError ? student.error : cycle.isError ? cycle.error : pairs.isError ? pairs.error : null;
+  const queryError = !student.data ? student.error : !cycle.data ? cycle.error : !pairs.data ? pairs.error : null;
 
   if (isLoading) {
     return (
@@ -165,7 +167,7 @@ export function GroupScheduleScreen({ navigation }: Props) {
             text="Начните с любой пары, которую помните: день, номер пары и предмет."
             active={newcomer.kind === 'newcomer' && newcomer.missing === 'pair'}
           >
-            <Button mode="contained-tonal" compact onPress={() => navigation.navigate('PairForm')}>
+            <Button disabled={offline} mode="contained-tonal" compact onPress={() => navigation.navigate('PairForm')}>
               + Добавить
             </Button>
           </Hint>
@@ -208,10 +210,10 @@ export function GroupScheduleScreen({ navigation }: Props) {
                   </View>
                   {isDraft ? (
                     <View style={styles.pairActions}>
-                      <Button compact onPress={() => navigation.navigate('PairForm', { pairId: pair.id })}>
+                      <Button compact disabled={offline} onPress={() => navigation.navigate('PairForm', { pairId: pair.id })}>
                         Изменить
                       </Button>
-                      <Button compact textColor={theme.colors.error} onPress={() => handleDelete(pair)}>
+                      <Button compact disabled={offline} textColor={theme.colors.error} onPress={() => handleDelete(pair)}>
                         Удалить
                       </Button>
                     </View>
@@ -228,7 +230,7 @@ export function GroupScheduleScreen({ navigation }: Props) {
           mode="contained"
           style={styles.generateButton}
           loading={generate.isPending}
-          disabled={generate.isPending}
+          disabled={offline || generate.isPending}
           onPress={handleGenerate}
         >
           Сгенерировать занятия на семестр

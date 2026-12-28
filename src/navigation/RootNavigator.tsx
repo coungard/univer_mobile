@@ -5,6 +5,7 @@ import { restoreSession } from '../auth/sessionManager';
 import { useAuthStore } from '../auth/authStore';
 import { SplashScreen } from '../features/onboarding/SplashScreen';
 import { navigationDarkTheme, navigationLightTheme } from '../theme/paperTheme';
+import { OfflineStatus } from './OfflineStatus';
 import { AppStack } from './AppStack';
 import { AuthStack } from './AuthStack';
 
@@ -28,6 +29,7 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer theme={paperTheme.dark ? navigationDarkTheme : navigationLightTheme}>
+      <OfflineStatus />
       {status === 'authenticated' ? <AppStack /> : <AuthStack />}
     </NavigationContainer>
   );

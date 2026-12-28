@@ -1182,6 +1182,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lectures/teaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Занятия текущего преподавателя за период [from, until) по местному времени расписания */
+        get: operations["getTeaching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lectures/me": {
         parameters: {
             query?: never;
@@ -5741,6 +5758,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PagePairDto"];
+                };
+            };
+        };
+    };
+    getTeaching: {
+        parameters: {
+            query?: {
+                from?: string;
+                until?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageLectureDto"];
                 };
             };
         };

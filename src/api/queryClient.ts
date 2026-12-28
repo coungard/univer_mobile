@@ -7,7 +7,10 @@ import { QueryClient } from '@tanstack/react-query';
  */
 export const queryClient = new QueryClient({
   defaultOptions: {
+    mutations: { networkMode: 'always', retry: false },
     queries: {
+      networkMode: 'always',
+      gcTime: Infinity,
       retry: 1,
       staleTime: 30_000,
     },
