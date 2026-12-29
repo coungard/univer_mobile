@@ -89,6 +89,27 @@ export async function refreshTokens(currentRefreshToken: string): Promise<Stored
   };
 }
 
+/** Офлайн-токен переживает выход из браузера, поэтому отзываем его отдельно. */
+export async function revokeRefreshToken(token: string): Promise<void> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(keycloakEndpoints.revocationEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: env.clientId,
+        token_type_hint: 'refresh_token',
+        token,
+      }).toString(),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error('Keycloak не подтвердил отзыв токена');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Full logout: ends the Keycloak SSO session via the system browser (so a subsequent login
  * doesn't silently reuse the old session) and redirects to `logoutRedirectUrl`. Local token/

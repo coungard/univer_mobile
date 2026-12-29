@@ -1,5 +1,6 @@
 import { queryClient } from '../src/api/queryClient';
-import { endKeycloakSession } from '../src/auth/authService';
+import { useConnection } from '../src/api/offline';
+import { endKeycloakSession, revokeRefreshToken } from '../src/auth/authService';
 import { useAuthStore } from '../src/auth/authStore';
 import { clearTokens } from '../src/auth/keychain';
 import { finishAccountDeletion, performLogout } from '../src/auth/sessionManager';
@@ -12,6 +13,7 @@ jest.mock('../src/auth/keychain', () => ({
 }));
 
 jest.mock('../src/auth/authService', () => ({
+  revokeRefreshToken: jest.fn(() => Promise.resolve()),
   endKeycloakSession: jest.fn(() => Promise.resolve()),
   login: jest.fn(),
   loginWithPassword: jest.fn(),
@@ -32,6 +34,7 @@ function signIn() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useConnection.setState({ disconnected: false });
   useSessionNoticeStore.getState().dismiss();
   signIn();
 });
@@ -61,12 +64,40 @@ describe('finishAccountDeletion', () => {
 });
 
 describe('performLogout', () => {
+  it('отзывает токен один раз даже без idToken и при двух нажатиях', async () => {
+    useAuthStore.setState({ idToken: null });
+    await Promise.all([performLogout(), performLogout()]);
+    expect(revokeRefreshToken).toHaveBeenCalledTimes(1);
+    expect(revokeRefreshToken).toHaveBeenCalledWith('refresh');
+    expect(endKeycloakSession).not.toHaveBeenCalled();
+  });
+
+  it('при ошибке отзыва завершает SSO и очищает устройство', async () => {
+    jest.mocked(revokeRefreshToken).mockRejectedValueOnce(new Error('timeout'));
+    await performLogout();
+    expect(endKeycloakSession).toHaveBeenCalledWith('id');
+    expect(clearTokens).toHaveBeenCalled();
+    expect(useSessionNoticeStore.getState().notice).toContain('не подтвердил');
+  });
+
+  it('без сети очищает данные без попытки открыть браузер', async () => {
+    useConnection.setState({ disconnected: true });
+    await performLogout();
+    expect(revokeRefreshToken).not.toHaveBeenCalled();
+    expect(endKeycloakSession).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().refreshToken).toBeNull();
+    expect(useSessionNoticeStore.getState().notice).toContain('не подтвердил');
+  });
+
   it('drops the cached data of the user who signed out too', async () => {
     await performLogout();
 
     expect(endKeycloakSession).toHaveBeenCalledWith('id');
     expect(useAuthStore.getState().status).toBe('unauthenticated');
     expect(queryClient.getQueryData(['students', 'me'])).toBeUndefined();
+    expect(jest.mocked(revokeRefreshToken).mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(endKeycloakSession).mock.invocationCallOrder[0],
+    );
     expect(useSessionNoticeStore.getState().notice).toBeNull();
   });
 });

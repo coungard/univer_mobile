@@ -1,5 +1,5 @@
 import { eraseOffline, openOffline, sessionEpoch, useConnection } from '../api/offline';
-import { endKeycloakSession, login as browserLogin, loginWithPassword, refreshTokens } from './authService';
+import { endKeycloakSession, login as browserLogin, loginWithPassword, refreshTokens, revokeRefreshToken } from './authService';
 import { useAuthStore } from './authStore';
 import { clearTokens, loadTokens, saveTokens, StoredTokens } from './keychain';
 import { useSessionNoticeStore } from './sessionNotice';
@@ -43,12 +43,32 @@ async function startSession(tokens: StoredTokens): Promise<void> {
   useSessionNoticeStore.getState().dismiss();
 }
 
-/** Ends the Keycloak SSO session (best-effort) and always clears local state, even on failure. */
-export async function performLogout(): Promise<void> {
-  const { idToken } = useAuthStore.getState();
+let loggingOut: Promise<void> | null = null;
+
+export function performLogout(): Promise<void> {
+  loggingOut ??= logoutOnce().finally(() => {
+    loggingOut = null;
+  });
+  return loggingOut;
+}
+
+async function logoutOnce(): Promise<void> {
+  const { idToken, refreshToken } = useAuthStore.getState();
+  const offline = useConnection.getState().disconnected;
+  let revoked = !refreshToken;
   try {
-    if (idToken && !useConnection.getState().disconnected) await endKeycloakSession(idToken);
+    if (refreshToken && !offline) {
+      revoked = await revokeRefreshToken(refreshToken).then(() => true, () => false);
+    }
+    if (idToken && !offline) {
+      await endKeycloakSession(idToken).catch(() => {
+        useSessionNoticeStore.getState().show('Не удалось завершить сеанс в браузере');
+      });
+    }
   } finally {
+    if (!revoked) {
+      useSessionNoticeStore.getState().show('Выход на устройстве выполнен. Сервер не подтвердил отзыв токена.');
+    }
     await clearLocalSession();
   }
 }
@@ -86,12 +106,13 @@ let inFlightRefresh: Promise<StoredTokens> | null = null;
  */
 export async function ensureFreshAccessToken(): Promise<string> {
   const { refreshToken } = useAuthStore.getState();
+  if (loggingOut) throw new Error('Выполняется выход');
   if (!refreshToken) throw new Error('Нет активной сессии.');
 
   if (!inFlightRefresh) {
     const epoch = sessionEpoch();
     const request = refreshTokens(refreshToken).then(async (tokens) => {
-      if (epoch !== sessionEpoch()) throw new Error('Сессия изменилась');
+      if (loggingOut || epoch !== sessionEpoch()) throw new Error('Сессия изменилась');
       await saveTokens(tokens);
       if (epoch !== sessionEpoch()) throw new Error('Сессия изменилась');
       useAuthStore.getState().setSession(tokens);
