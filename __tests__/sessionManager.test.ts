@@ -1,3 +1,4 @@
+import * as Keychain from 'react-native-keychain';
 import { queryClient } from '../src/api/queryClient';
 import { useConnection } from '../src/api/offline';
 import { endKeycloakSession, revokeRefreshToken } from '../src/auth/authService';
@@ -13,6 +14,7 @@ jest.mock('../src/auth/keychain', () => ({
 }));
 
 jest.mock('../src/auth/authService', () => ({
+  endOfflineSession: jest.fn().mockResolvedValue(undefined),
   revokeRefreshToken: jest.fn(() => Promise.resolve()),
   endKeycloakSession: jest.fn(() => Promise.resolve()),
   login: jest.fn(),
@@ -77,7 +79,8 @@ describe('performLogout', () => {
     await performLogout();
     expect(endKeycloakSession).toHaveBeenCalledWith('id');
     expect(clearTokens).toHaveBeenCalled();
-    expect(useSessionNoticeStore.getState().notice).toContain('не подтвердил');
+    expect(useSessionNoticeStore.getState().notice).toContain('Повторим отзыв');
+    expect(Keychain.setGenericPassword).toHaveBeenCalledWith('pending', JSON.stringify(['refresh']), expect.anything());
   });
 
   it('без сети очищает данные без попытки открыть браузер', async () => {
@@ -86,7 +89,8 @@ describe('performLogout', () => {
     expect(revokeRefreshToken).not.toHaveBeenCalled();
     expect(endKeycloakSession).not.toHaveBeenCalled();
     expect(useAuthStore.getState().refreshToken).toBeNull();
-    expect(useSessionNoticeStore.getState().notice).toContain('не подтвердил');
+    expect(useSessionNoticeStore.getState().notice).toContain('Повторим отзыв');
+    expect(Keychain.setGenericPassword).toHaveBeenCalledWith('pending', JSON.stringify(['refresh']), expect.anything());
   });
 
   it('drops the cached data of the user who signed out too', async () => {

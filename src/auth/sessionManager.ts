@@ -2,6 +2,7 @@ import { eraseOffline, openOffline, sessionEpoch, useConnection } from '../api/o
 import { endKeycloakSession, login as browserLogin, loginWithPassword, refreshTokens, revokeRefreshToken } from './authService';
 import { useAuthStore } from './authStore';
 import { clearTokens, loadTokens, saveTokens, StoredTokens } from './keychain';
+import { queueRevocation, retryRevocations } from './pendingRevocations';
 import { useSessionNoticeStore } from './sessionNotice';
 
 /**
@@ -26,6 +27,7 @@ export async function restoreSession(): Promise<void> {
 }
 
 export async function performLogin(): Promise<void> {
+  await retryRevocations();
   await startSession(await browserLogin());
 }
 
@@ -66,10 +68,16 @@ async function logoutOnce(): Promise<void> {
       });
     }
   } finally {
-    if (!revoked) {
-      useSessionNoticeStore.getState().show('Выход на устройстве выполнен. Сервер не подтвердил отзыв токена.');
+    if (!revoked && refreshToken) {
+      try {
+        await queueRevocation(refreshToken);
+        useSessionNoticeStore.getState().show('Вы вышли на устройстве. Повторим отзыв токена при подключении.');
+      } catch {
+        useSessionNoticeStore.getState().show('Не удалось отложить отзыв токена. Завершите сеанс в Keycloak.');
+      }
     }
     await clearLocalSession();
+    if (!revoked && !useConnection.getState().disconnected) retryRevocations();
   }
 }
 

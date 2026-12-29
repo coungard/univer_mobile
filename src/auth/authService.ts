@@ -91,19 +91,37 @@ export async function refreshTokens(currentRefreshToken: string): Promise<Stored
 
 /** Офлайн-токен переживает выход из браузера, поэтому отзываем его отдельно. */
 export async function revokeRefreshToken(token: string): Promise<void> {
+  return sendLogoutForm(keycloakEndpoints.revocationEndpoint, {
+    client_id: env.clientId,
+    token_type_hint: 'refresh_token',
+    token,
+  });
+}
+
+// В Keycloak 22 /revoke может затронуть более поздние входы того же пользователя.
+// При повторе завершаем только сессию из сохранённого refresh_token.
+export function endOfflineSession(token: string): Promise<void> {
+  return sendLogoutForm(keycloakEndpoints.endSessionEndpoint, {
+    client_id: env.clientId,
+    refresh_token: token,
+  });
+}
+
+async function sendLogoutForm(url: string, fields: Record<string, string>) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(keycloakEndpoints.revocationEndpoint, {
+    const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: env.clientId,
-        token_type_hint: 'refresh_token',
-        token,
-      }).toString(),
+      body: new URLSearchParams(fields).toString(),
       signal: controller.signal,
     });
+    if (response.status === 400 && fields.refresh_token) {
+      // Не полагаемся на часы телефона при истечении срока токена.
+      const body = await response.json();
+      if (body.error === 'invalid_token') return;
+    }
     if (!response.ok) throw new Error('Keycloak не подтвердил отзыв токена');
   } finally {
     clearTimeout(timer);
