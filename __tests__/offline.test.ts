@@ -1,5 +1,5 @@
 import * as Keychain from 'react-native-keychain';
-import { createMMKV } from 'react-native-mmkv';
+import { createMMKV, deleteMMKV } from 'react-native-mmkv';
 import { apiClient, isRevoked } from '../src/api/client';
 import { eraseOffline, openOffline, useConnection } from '../src/api/offline';
 import { fetchAllPages } from '../src/api/pagination';
@@ -12,6 +12,7 @@ jest.mock('../src/auth/authService', () => ({}));
 
 const values = new Map<string, string>();
 const disk = {
+  encrypt: jest.fn(),
   contains: (key: string) => values.has(key),
   clearAll: () => values.clear(),
   getAllKeys: () => [...values.keys()],
@@ -20,10 +21,30 @@ const disk = {
   set: (key: string, value: string) => values.set(key, value),
 };
 
+beforeAll(() => {
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: require('crypto').webcrypto });
+});
+
 beforeEach(() => {
   jest.mocked(createMMKV).mockReturnValue(disk as unknown as ReturnType<typeof createMMKV>);
 });
 afterEach(async () => { await eraseOffline(); });
+
+test('после выхода новый вход меняет ключ, сохраняя нативный экземпляр MMKV (#113)', async () => {
+  const token = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJ0ZXN0IiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIlJPTEVfU1RVREVOVCJdfX0.';
+  jest.mocked(Keychain.getGenericPassword).mockResolvedValue(false);
+  await openOffline(token);
+  queryClient.setQueryData(['students', 'test'], { groupId: 'old' });
+  expect(values.has('["students","test"]')).toBe(true);
+  await eraseOffline();
+  await eraseOffline();
+  await openOffline(token);
+  expect(deleteMMKV).not.toHaveBeenCalled();
+  expect(createMMKV).toHaveBeenCalledTimes(1);
+  expect(disk.encrypt).toHaveBeenLastCalledWith(jest.mocked(Keychain.setGenericPassword).mock.calls.at(-1)?.[1], 'AES-256');
+  expect(useConnection.getState().storageError).toBe(false);
+  expect(queryClient.getQueryData(['students', 'test'])).toBeUndefined();
+});
 
 test.each([
   ['STUDENT', 'me', 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJ0ZXN0IiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIlJPTEVfU1RVREVOVCJdfX0.'],

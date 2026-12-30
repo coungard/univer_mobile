@@ -1,6 +1,6 @@
 import 'react-native-get-random-values';
 import * as Keychain from 'react-native-keychain';
-import { createMMKV, deleteMMKV } from 'react-native-mmkv';
+import { createMMKV } from 'react-native-mmkv';
 import { create } from 'zustand';
 import { decodeAccessToken, primaryRole } from '../auth/jwt';
 import { env } from '../config/env';
@@ -16,7 +16,15 @@ const allowed = new Set([
 ]);
 const retention = 190 * 86400000;
 export const useConnection = create(() => ({ disconnected: false, unavailable: false, savedAt: 0, storageError: false }));
+// Слушатель AppState в MMKV обращается к экземпляру после возврата из браузера.
+// Удаление нативного хранилища оставляло слушателю недействительный указатель (#113).
+let instance: ReturnType<typeof createMMKV> | undefined;
 let disk: ReturnType<typeof createMMKV> | undefined;
+
+function randomKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
+}
+
 let unsubscribe: (() => void) | undefined;
 let epoch = 0;
 export const sessionEpoch = () => epoch;
@@ -26,8 +34,10 @@ export function resetOffline() {
   unsubscribe?.();
   unsubscribe = undefined;
   try {
-    disk?.clearAll();
-    deleteMMKV(service);
+    if (disk) {
+      disk.clearAll();
+      disk.encrypt(randomKey(), 'AES-256');
+    }
   } catch {
     useConnection.setState({ storageError: true });
   } finally {
@@ -50,17 +60,25 @@ export async function openOffline(token: string) {
   const role = primaryRole(claims);
   if (!claims?.sub || !role) return;
   const owner = [env.apiBaseUrl, role, claims.sub].join('|');
+  unsubscribe?.();
+  unsubscribe = undefined;
+  disk = undefined;
   const current = ++epoch;
   const schedule = role === 'TEACHER' ? 'teaching' : 'me';
   try {
     const saved = await Keychain.getGenericPassword({ service });
     if (current !== epoch) return;
     const restore = saved && saved.username === owner;
-    const encryptionKey = saved && restore ? saved.password :
-      Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
+    const encryptionKey = saved && restore ? saved.password : randomKey();
     if (!restore) await Keychain.setGenericPassword(owner, encryptionKey, { service });
     if (current !== epoch) return;
-    const store = createMMKV({ id: service, encryptionKey, encryptionType: 'AES-256' });
+    if (!instance) {
+      instance = createMMKV({ id: service, encryptionKey, encryptionType: 'AES-256' });
+    } else if (!restore || instance.getString('owner') !== owner) {
+      instance.clearAll();
+      instance.encrypt(encryptionKey, 'AES-256');
+    }
+    const store = instance;
     disk = store;
     useConnection.setState({ storageError: false });
     if (!restore || store.getString('owner') !== owner) {
@@ -124,6 +142,7 @@ export function localImage(url: string | undefined) {
 }
 
 export async function saveImage(slot: string, url?: string) {
+  const current = epoch;
   const store = disk;
   if (!store) return;
   const previous = store.getString(slot);
@@ -136,7 +155,7 @@ export async function saveImage(slot: string, url?: string) {
   if (blob.size > 5 * 1024 * 1024 || !blob.type.startsWith('image/')) return;
   const reader = new FileReader();
   reader.onload = () => {
-    if (store === disk && store.getString(slot) === url && typeof reader.result === 'string') {
+    if (current === epoch && store === disk && store.getString(slot) === url && typeof reader.result === 'string') {
       try {
         store.set('img:' + url, reader.result);
       } catch {
